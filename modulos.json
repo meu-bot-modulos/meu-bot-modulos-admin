@@ -5,7 +5,7 @@
       "id": "modulos-admin",
       "rotulo": "Admin dos módulos",
       "descricao": "Todos os módulos do meu-bot num lugar só: a conta onde cada um está, a versão, quais têm vaga para migrar hoje e quais entram na fila. Só lê o GitHub.",
-      "versao": "0.2.1",
+      "versao": "0.2.2",
       "pasta": "admin",
       "instalar": "instalar.sh",
       "desinstalar": "desinstalar.sh",
@@ -13,8 +13,7 @@
       "categoria": "Administração",
       "exemplos": [
         "Tem vaga para migrar mais um módulo hoje?",
-        "Quais módulos ainda faltam migrar?",
-        "Tem módulo com porta repetida?"
+        "Quais módulos ainda faltam migrar?"
       ],
       "opcoes": [
         {

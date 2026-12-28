@@ -31,7 +31,6 @@ async function carregar(fresco) {
     $('erro').hidden = true;
     $('situacao').textContent = `${feitos} de ${plural(d.repos.length, 'repositório', 'repositórios')} em ${d.destino}.`;
     migracao(d);
-    $('atencao').hidden = !d.avisos.length; $('avisos').replaceChildren(...d.avisos.map(x => el('li', '', x)));
     $('contas').replaceChildren(...[...d.contas].reverse().map(c => {
       const s = el('section'), l = d.repos.filter(x => x.conta.toLowerCase() === c.toLowerCase()), ul = el('ul'); ul.append(...l.map(linha));
       s.append(el('h2', '', c), l.length ? ul : el('p', 'nota', d.semConta.includes(c) ? 'Esta conta não existe no GitHub.' : 'Nenhum módulo aqui ainda.')); return s;

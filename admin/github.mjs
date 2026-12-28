@@ -27,16 +27,6 @@ async function manifesto(repo, chave) {
   try { const m = JSON.parse(t); if (!Array.isArray(m.modulos)) throw new Error(); return m; } catch { return { erro: true, modulos: [] }; }
 }
 
-/** O que precisa de atenção. Separado da leitura para o teste. */
-export function avisos(repos) {
-  const todos = repos.filter(r => !r.modelo).flatMap(r => r.modulos.map(m => ({ ...m, repo: r.nome }))), out = [];
-  const grupos = campo => { const g = new Map(); for (const m of todos) if (m[campo]) g.set(m[campo], [...(g.get(m[campo]) || []), m]); return g; };
-  for (const [porta, l] of grupos('porta')) { const ids = [...new Set(l.map(m => m.id))]; if (ids.length > 1) out.push(`Porta ${porta} usada por ${ids.join(' e ')}: os dois não ligam na mesma máquina.`); }
-  for (const [id, l] of grupos('id')) if (l.length > 1) out.push(`${id} está em ${l.length} repositórios: ${l.map(m => `${m.repo} (${m.versao})`).join(', ')}.`);
-  for (const r of repos) if (r.erro) out.push(`${r.nome}: o modulos.json tem erro e o app não instala.`);
-  return out;
-}
-
 export async function ler({ contas, chave, fresco }) {
   const marca = JSON.stringify([contas, chave]);
   if (!fresco && guardado?.marca === marca && Date.now() - guardado.em < VALE) return guardado.dados;
@@ -52,7 +42,7 @@ export async function ler({ contas, chave, fresco }) {
   const destino = contas.at(-1) || null;
   // Todo repositório criado no destino gasta vaga, tenha módulo ou não.
   const criados = [...achados.values()].filter(r => r.owner.login.toLowerCase() === destino?.toLowerCase() && r.created_at).map(r => r.created_at);
-  const dados = { contas, destino, criados, semConta, comChave: Boolean(chave), repos, avisos: avisos(repos), em: new Date().toISOString() };
+  const dados = { contas, destino, criados, semConta, comChave: Boolean(chave), repos, em: new Date().toISOString() };
   guardado = { marca, em: Date.now(), dados };
   return dados;
 }
