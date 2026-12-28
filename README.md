@@ -10,6 +10,7 @@ Antes de criar um repositório no destino, confira: `npm run vaga -- meu-bot-exe
 
 **Só lê o GitHub.** Mover, publicar ou apagar repositório continua no GitHub.
 
-- Sem chave, aparecem só os repositórios públicos. Com `GITHUB_TOKEN` (fine-grained, Contents e Metadata em leitura), também os privados que ela alcança.
+- No app não há chave: aparecem só os repositórios públicos. (O app não deixa ligar um módulo com chave por preencher, nem opcional.)
+- Fora do app, `npm run vaga` usa `GITHUB_TOKEN` ou o login do `gh`, só para ler.
 - As contas ficam na opção **Contas do GitHub**; a última é o destino.
 - Testes: `npm test` (com um GitHub falso local).

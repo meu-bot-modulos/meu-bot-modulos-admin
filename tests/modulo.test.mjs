@@ -5,6 +5,7 @@ const mod = (id, porta, versao = '1.0.0') => ({ id, versao, porta });
 
 test('id, porta e versão batem entre os arquivos', () => {
   const m = JSON.parse(l('modulos.json')).modulos[0];
+  assert.equal(m.credenciais, undefined, 'o app não liga módulo com chave por preencher');
   assert.match(l('admin/config.sh'), new RegExp(`^ID=${m.id}$`, 'm')); assert.ok(l('admin/config.sh').includes(`:-${m.pagina.porta}}`)); assert.ok(l('admin/server.mjs').includes(`|| ${m.pagina.porta})`)); assert.equal(JSON.parse(l('package.json')).version, m.versao);
 });
 test('avisos: porta repetida, módulo em dois repositórios e manifesto com erro; o modelo não conta', () => {

@@ -36,7 +36,7 @@ async function carregar(fresco) {
       const s = el('section'), l = d.repos.filter(x => x.conta.toLowerCase() === c.toLowerCase()), ul = el('ul'); ul.append(...l.map(linha));
       s.append(el('h2', '', c), l.length ? ul : el('p', 'nota', d.semConta.includes(c) ? 'Esta conta não existe no GitHub.' : 'Nenhum módulo aqui ainda.')); return s;
     }));
-    $('quando').textContent = `Lido às ${new Date(d.em).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}.${d.comChave ? '' : ' Sem a chave do GitHub, só aparecem os públicos.'}`;
+    $('quando').textContent = `Lido às ${new Date(d.em).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}.${d.comChave ? '' : ' Só os repositórios públicos.'}`;
   } catch (e) { $('situacao').textContent = ''; $('erro').hidden = false; $('erro').textContent = `Não deu para ler: ${e.message}`; }
   $('atualizar').disabled = false;
 }
