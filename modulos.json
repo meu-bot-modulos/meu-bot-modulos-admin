@@ -5,7 +5,7 @@
       "id": "modulos-admin",
       "rotulo": "Admin dos módulos",
       "descricao": "Todos os módulos do meu-bot num lugar só: a conta onde cada um está, a versão, quais têm vaga para migrar hoje e quais entram na fila. Só lê o GitHub.",
-      "versao": "0.2.0",
+      "versao": "0.2.1",
       "pasta": "admin",
       "instalar": "instalar.sh",
       "desinstalar": "desinstalar.sh",
@@ -15,13 +15,6 @@
         "Tem vaga para migrar mais um módulo hoje?",
         "Quais módulos ainda faltam migrar?",
         "Tem módulo com porta repetida?"
-      ],
-      "credenciais": [
-        {
-          "chave": "GITHUB_TOKEN",
-          "rotulo": "Chave do GitHub (opcional)",
-          "ajuda": "Só para ver também os repositórios privados. Use um fine-grained token com Contents e Metadata em modo leitura. Sem ela, aparecem os públicos."
-        }
       ],
       "opcoes": [
         {
@@ -54,11 +47,10 @@
       "guia": {
         "paraQue": "Acompanhar e organizar os módulos enquanto mudam de conta.",
         "cuidados": [
-          "O módulo só lê. Mover, publicar ou apagar repositório é no GitHub.",
-          "A chave fica guardada na máquina do módulo: numa máquina compartilhada, quem a administra a alcança."
+          "O módulo só lê. Mover, publicar ou apagar repositório é no GitHub."
         ],
         "texto": [
-          "Ligue o módulo e abra a página. Para ver os privados, preencha a chave do GitHub."
+          "Ligue o módulo e abra a página. Ela mostra os repositórios públicos."
         ]
       },
       "requisitos": [
