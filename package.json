@@ -1,6 +1,6 @@
 {
   "name": "meu-bot-modulos-admin",
-  "version": "0.2.3",
+  "version": "0.3.0",
   "description": "Administração dos módulos do meu-bot.",
   "private": true,
   "type": "module",

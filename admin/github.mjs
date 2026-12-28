@@ -33,7 +33,7 @@ export async function ler({ contas, chave, fresco }) {
   const achados = new Map(), semConta = [];
   for (const c of contas) { const l = await paginas(`/users/${c}/repos`, chave); if (l === null) semConta.push(c); else for (const r of l) achados.set(r.full_name, r); }
   if (chave) for (const r of (await paginas('/user/repos', chave)) || []) if (contas.some(c => c.toLowerCase() === r.owner.login.toLowerCase())) achados.set(r.full_name, r);
-  const candidatos = [...achados.values()].filter(r => r.name.startsWith('meu-bot-') && !r.archived);
+  const candidatos = [...achados.values()].filter(r => (r.name.startsWith('meu-bot-') || r.topics?.includes('meu-bot')) && !r.archived);
   const repos = (await Promise.all(candidatos.map(async r => {
     const m = await manifesto(r, chave); if (!m) return null;
     return { nome: r.name, conta: r.owner.login, url: r.html_url, privado: r.private, modelo: Boolean(r.is_template), erro: Boolean(m.erro), mexido: r.pushed_at, abertas: r.open_issues_count || 0,
@@ -42,7 +42,9 @@ export async function ler({ contas, chave, fresco }) {
   const destino = contas.at(-1) || null;
   // Todo repositório criado no destino gasta vaga, tenha módulo ou não.
   const criados = [...achados.values()].filter(r => r.owner.login.toLowerCase() === destino?.toLowerCase() && r.created_at).map(r => r.created_at);
-  const dados = { contas, destino, criados, semConta, comChave: Boolean(chave), repos, em: new Date().toISOString() };
+  // Tudo que ainda está fora do destino, seja módulo ou não: é a conta da previsão.
+  const origem = [...achados.values()].filter(r => r.owner.login.toLowerCase() !== destino?.toLowerCase()).map(r => ({ nome: r.name, fork: Boolean(r.fork) }));
+  const dados = { contas, destino, criados, origem, semConta, comChave: Boolean(chave), repos, em: new Date().toISOString() };
   guardado = { marca, em: Date.now(), dados };
   return dados;
 }
