@@ -1,0 +1,54 @@
+{
+  "produto": "meu-bot-modulos-admin",
+  "modulos": [
+    {
+      "id": "modulos-admin",
+      "rotulo": "Admin dos módulos",
+      "descricao": "Todos os módulos do meu-bot num lugar só: a conta onde cada um está, a versão, se é público ou privado e o que precisa de atenção. Só lê o GitHub.",
+      "versao": "0.1.0",
+      "pasta": "admin",
+      "instalar": "instalar.sh",
+      "desinstalar": "desinstalar.sh",
+      "testar": "testar.sh",
+      "categoria": "Administração",
+      "exemplos": [
+        "Quais módulos ainda faltam migrar?",
+        "Tem módulo com porta repetida?"
+      ],
+      "credenciais": [
+        {
+          "chave": "GITHUB_TOKEN",
+          "rotulo": "Chave do GitHub (opcional)",
+          "ajuda": "Só para ver também os repositórios privados. Use um fine-grained token com Contents e Metadata em modo leitura. Sem ela, aparecem os públicos."
+        }
+      ],
+      "opcoes": [
+        {
+          "chave": "CONTAS",
+          "rotulo": "Contas do GitHub",
+          "tipo": "texto",
+          "padrao": "diegofornalha; meu-bot-modulos",
+          "ajuda": "Separe com ponto e vírgula. A última é o destino da migração."
+        }
+      ],
+      "pagina": {
+        "rotulo": "Admin dos módulos",
+        "porta": 8896,
+        "caminho": "/"
+      },
+      "guia": {
+        "paraQue": "Acompanhar e organizar os módulos enquanto mudam de conta.",
+        "cuidados": [
+          "O módulo só lê. Mover, publicar ou apagar repositório é no GitHub.",
+          "A chave fica guardada na máquina do módulo: numa máquina compartilhada, quem a administra a alcança."
+        ],
+        "texto": [
+          "Ligue o módulo e abra a página. Para ver os privados, preencha a chave do GitHub."
+        ]
+      },
+      "requisitos": [
+        "Node 20 ou mais novo nesta máquina"
+      ]
+    }
+  ]
+}

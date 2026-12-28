@@ -1,0 +1,14 @@
+{
+  "name": "meu-bot-modulos-admin",
+  "version": "0.1.0",
+  "description": "Administração dos módulos do meu-bot (módulo privado).",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "test": "node --test tests/*.test.mjs",
+    "pagina": "node admin/server.mjs"
+  }
+}
