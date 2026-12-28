@@ -4,14 +4,15 @@
     {
       "id": "modulos-admin",
       "rotulo": "Admin dos módulos",
-      "descricao": "Todos os módulos do meu-bot num lugar só: a conta onde cada um está, a versão, se é público ou privado e o que precisa de atenção. Só lê o GitHub.",
-      "versao": "0.1.0",
+      "descricao": "Todos os módulos do meu-bot num lugar só: a conta onde cada um está, a versão, quais têm vaga para migrar hoje e quais entram na fila. Só lê o GitHub.",
+      "versao": "0.2.0",
       "pasta": "admin",
       "instalar": "instalar.sh",
       "desinstalar": "desinstalar.sh",
       "testar": "testar.sh",
       "categoria": "Administração",
       "exemplos": [
+        "Tem vaga para migrar mais um módulo hoje?",
         "Quais módulos ainda faltam migrar?",
         "Tem módulo com porta repetida?"
       ],
@@ -29,6 +30,20 @@
           "tipo": "texto",
           "padrao": "diegofornalha; meu-bot-modulos",
           "ajuda": "Separe com ponto e vírgula. A última é o destino da migração."
+        },
+        {
+          "chave": "VAGAS_DIA",
+          "rotulo": "Vagas por dia",
+          "tipo": "texto",
+          "padrao": "5",
+          "ajuda": "Quantos repositórios criar por dia na conta de destino, de 1 a 50. O GitHub barra quem cria muitos em pouco tempo e não informa o limite."
+        },
+        {
+          "chave": "FICAM",
+          "rotulo": "Não migram",
+          "tipo": "texto",
+          "padrao": "meu-bot-video; meu-bot-compartilhado",
+          "ajuda": "Repositórios que continuam na conta de origem. Separe com ponto e vírgula."
         }
       ],
       "pagina": {

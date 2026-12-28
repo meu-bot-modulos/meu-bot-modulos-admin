@@ -2,15 +2,13 @@
 //   pelo meu-bot: o instalar.sh sobe com MODULO_PAGINA_TOKEN, MODULO_ENV, MODULO_OPCOES e PORTA
 //   sozinho:      node admin/server.mjs
 import http from 'node:http'; import fs from 'node:fs'; import path from 'node:path'; import crypto from 'node:crypto'; import { fileURLToPath } from 'node:url';
-import { ler } from './github.mjs';
+import { ler } from './github.mjs'; import { contas, vagasDia, ficam } from './opcoes.mjs';
 
 const UI = path.join(path.dirname(fileURLToPath(import.meta.url)), 'ui');
 const PORTA = Number(process.env.PORTA || 8896), TOKEN_ARQ = process.env.MODULO_PAGINA_TOKEN || '';
 const TIPOS = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8' };
 const CSP = "default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'";
 
-// Lidas a cada pedido: mudar no app vale na hora.
-const contas = () => { let v = ''; try { v = String(JSON.parse(fs.readFileSync(process.env.MODULO_OPCOES || '', 'utf8')).CONTAS || ''); } catch { /* sem opções: o padrão */ } return (v || 'diegofornalha; meu-bot-modulos').split(/[;,\s]+/).filter(c => /^[A-Za-z0-9-]{1,39}$/.test(c)); };
 const chave = () => { try { return /^GITHUB_TOKEN=(.*)$/m.exec(fs.readFileSync(process.env.MODULO_ENV || '', 'utf8'))?.[1].trim().replace(/^(['"])(.*)\1$/, '$2') || ''; } catch { return ''; } };
 
 const json = (res, status, o) => { res.writeHead(status, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' }); res.end(JSON.stringify(o)); };
@@ -35,7 +33,7 @@ const servidor = http.createServer(async (req, res) => {
     }
     if (req.method !== 'GET') return json(res, 405, { erro: 'método' });
     if (rota === '/api/estado') return json(res, 200, { ok: true });
-    if (rota === '/api/modulos') return json(res, 200, await ler({ contas: contas(), chave: chave(), fresco: u.searchParams.get('fresco') === '1' }));
+    if (rota === '/api/modulos') return json(res, 200, { ...await ler({ contas: contas(), chave: chave(), fresco: u.searchParams.get('fresco') === '1' }), vagasDia: vagasDia(), ficam: ficam() });
     const nome = rota === '/' ? 'index.html' : rota.slice(1), arq = path.join(UI, nome);
     if (!/^[a-z0-9-]+\.(html|js|css)$/.test(nome) || !fs.existsSync(arq)) return json(res, 404, { erro: 'não existe' });
     res.writeHead(200, { 'content-type': TIPOS[path.extname(nome)], 'cache-control': 'no-store', 'x-content-type-options': 'nosniff', 'content-security-policy': CSP, 'referrer-policy': 'no-referrer' });

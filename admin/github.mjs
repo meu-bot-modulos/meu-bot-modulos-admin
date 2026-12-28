@@ -49,7 +49,10 @@ export async function ler({ contas, chave, fresco }) {
     return { nome: r.name, conta: r.owner.login, url: r.html_url, privado: r.private, modelo: Boolean(r.is_template), erro: Boolean(m.erro), mexido: r.pushed_at, abertas: r.open_issues_count || 0,
       modulos: m.modulos.map(x => ({ id: String(x?.id || x?.repo || '?'), rotulo: String(x?.rotulo || x?.id || x?.repo || '?'), versao: String(x?.versao || ''), porta: Number(x?.pagina?.porta) || null })) };
   }))).filter(Boolean).sort((a, b) => a.nome.localeCompare(b.nome));
-  const dados = { contas, destino: contas.at(-1) || null, semConta, comChave: Boolean(chave), repos, avisos: avisos(repos), em: new Date().toISOString() };
+  const destino = contas.at(-1) || null;
+  // Todo repositório criado no destino gasta vaga, tenha módulo ou não.
+  const criados = [...achados.values()].filter(r => r.owner.login.toLowerCase() === destino?.toLowerCase() && r.created_at).map(r => r.created_at);
+  const dados = { contas, destino, criados, semConta, comChave: Boolean(chave), repos, avisos: avisos(repos), em: new Date().toISOString() };
   guardado = { marca, em: Date.now(), dados };
   return dados;
 }
