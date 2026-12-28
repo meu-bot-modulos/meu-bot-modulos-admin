@@ -33,3 +33,5 @@ async function carregar(fresco) {
 }
 $('atualizar').addEventListener('click', () => carregar(true));
 carregar(false);
+// Mantém a página em dia. A leitura do servidor vale 10 minutos, então isto quase nunca chega ao GitHub.
+setInterval(() => { if (!document.hidden) carregar(false); }, 60_000);
