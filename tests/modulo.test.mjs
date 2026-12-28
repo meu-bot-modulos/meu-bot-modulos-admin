@@ -1,5 +1,5 @@
 import test from 'node:test'; import assert from 'node:assert/strict'; import fs from 'node:fs'; import http from 'node:http'; import os from 'node:os'; import path from 'node:path'; import { spawn } from 'node:child_process'; import { fileURLToPath } from 'node:url';
-import { avisos } from '../admin/github.mjs'; import { montarFila, rotuloDia } from '../admin/ui/fila.js';
+import { montarFila, rotuloDia } from '../admin/ui/fila.js';
 const R = fileURLToPath(new URL('..', import.meta.url)), l = f => fs.readFileSync(path.join(R, f), 'utf8'), P = 18893;
 const mod = (id, porta, versao = '1.0.0') => ({ id, versao, porta });
 
@@ -7,11 +7,6 @@ test('id, porta e versão batem entre os arquivos', () => {
   const m = JSON.parse(l('modulos.json')).modulos[0];
   assert.equal(m.credenciais, undefined, 'o app não liga módulo com chave por preencher');
   assert.match(l('admin/config.sh'), new RegExp(`^ID=${m.id}$`, 'm')); assert.ok(l('admin/config.sh').includes(`:-${m.pagina.porta}}`)); assert.ok(l('admin/server.mjs').includes(`|| ${m.pagina.porta})`)); assert.equal(JSON.parse(l('package.json')).version, m.versao);
-});
-test('avisos: porta repetida, módulo em dois repositórios e manifesto com erro; o modelo não conta', () => {
-  const a = avisos([{ nome: 'a', modulos: [mod('x', 1)] }, { nome: 'b', modulos: [mod('x', 1, '2.0.0')] }, { nome: 'c', modulos: [mod('y', 1)] }, { nome: 'd', erro: true, modulos: [] }, { nome: 'm', modelo: true, modulos: [mod('y', 1)] }]);
-  assert.equal(a.length, 3); assert.match(a[0], /Porta 1 usada por x e y/); assert.match(a[1], /x está em 2 repositórios: a \(1\.0\.0\), b \(2\.0\.0\)/); assert.match(a[2], /^d:/);
-  assert.deepEqual(avisos([{ nome: 'a', modulos: [mod('x', 1)] }, { nome: 'c', modulos: [mod('z', null)] }]), []);
 });
 test('fila: vaga hoje, próximos dias, o que fica e o que já foi copiado', () => {
   const agora = new Date(2026, 11, 31, 23, 30), em = (d, h) => new Date(2026, 11, d, h).toISOString(), r = (conta, nome, id, modelo) => ({ conta, nome, modelo, url: '', modulos: [mod(id || nome, 1)] });
@@ -37,6 +32,6 @@ test('lê as contas, mostra o privado só com a chave, e a chave não sai na res
   const u = `http://127.0.0.1:${P}`, h = { headers: { cookie: 'modulo=tok' } }, nomes = d => d.repos.map(x => x.nome), pega = async () => (await fetch(`${u}/api/modulos`, h)).json();
   assert.equal((await fetch(`${u}/api/modulos`)).status, 403); assert.deepEqual(nomes(await pega()), ['meu-bot-a']);
   fs.writeFileSync(path.join(b, 'k.env'), "GITHUB_TOKEN='segredo-gh'\n"); const d = await pega();
-  assert.deepEqual(nomes(d), ['meu-bot-a', 'meu-bot-b']); assert.equal(d.destino, 'nova'); assert.equal(d.vagasDia, 5); assert.deepEqual(d.criados, []); assert.equal(d.avisos.length, 1); assert.deepEqual([...metodos], ['GET'], 'só lê');
+  assert.deepEqual(nomes(d), ['meu-bot-a', 'meu-bot-b']); assert.equal(d.destino, 'nova'); assert.equal(d.vagasDia, 5); assert.deepEqual(d.criados, []); assert.deepEqual([...metodos], ['GET'], 'só lê');
   assert.ok(!JSON.stringify(d).includes('segredo-gh') && !fs.readFileSync(path.join(dir, 'servico.log'), 'utf8').includes('segredo-gh'));
 });

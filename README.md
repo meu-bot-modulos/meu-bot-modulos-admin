@@ -2,7 +2,7 @@
 
 Módulo do meu-bot para administrar os outros módulos enquanto eles mudam de `diegofornalha` para `meu-bot-modulos`.
 
-A página lista cada módulo com conta, versão e visibilidade, conta quantos já estão no destino e aponta o que precisa de atenção: porta usada por dois módulos, o mesmo módulo em dois repositórios e manifesto com erro.
+A página lista cada módulo com conta, versão e visibilidade e conta quantos já estão no destino.
 
 **Tem vaga hoje ou entra na fila.** O GitHub barra a conta que cria repositórios demais em pouco tempo, sem informar o limite. A página conta os criados hoje no destino e dá um dia a cada módulo que falta: hoje, se há vaga, ou o próximo dia livre. São 5 vagas por dia, na opção **Vagas por dia**; o que não migra fica em **Não migram**. Módulo privado não entra na fila, porque o destino é público.
 
