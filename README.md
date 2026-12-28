@@ -1,6 +1,6 @@
 # meu-bot-modulos-admin
 
-Módulo **privado** do meu-bot para administrar os outros módulos enquanto eles mudam de `diegofornalha` para `meu-bot-modulos`.
+Módulo do meu-bot para administrar os outros módulos enquanto eles mudam de `diegofornalha` para `meu-bot-modulos`.
 
 A página lista cada módulo com conta, versão e visibilidade, conta quantos já estão no destino e aponta o que precisa de atenção: porta usada por dois módulos, o mesmo módulo em dois repositórios e manifesto com erro.
 
