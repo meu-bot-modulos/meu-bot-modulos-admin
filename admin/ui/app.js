@@ -1,8 +1,9 @@
-import { montarFila, rotuloDia } from './fila.js';
+import { montarFila, previsao, dataLonga, rotuloDia } from './fila.js';
 const $ = id => document.getElementById(id);
 const el = (tag, classe, texto) => { const e = document.createElement(tag); if (classe) e.className = classe; if (texto) e.textContent = texto; return e; };
 const plural = (n, um, varios) => `${n} ${n === 1 ? um : varios}`;
 
+const curta = d => d.toLocaleDateString('pt-BR');
 function item(x, estado, classe) {
   const li = el('li'), a = el('a', 'repo', x.nome); a.href = x.url; a.target = '_blank'; a.rel = 'noreferrer';
   li.append(a); if (estado) li.append(el('span', classe, estado)); return li;
@@ -12,6 +13,10 @@ function migracao(d) {
   $('vagas').textContent = f.livres ? `${f.livres === 1 ? 'Resta 1 vaga' : `Restam ${f.livres} vagas`} hoje, de ${f.vagasDia}.` : `Sem vaga hoje: ${plural(f.usadas, 'repositório criado', 'repositórios criados')}, limite de ${f.vagasDia} por dia. Os próximos entram na fila.`;
   $('fila').replaceChildren(...f.fila.map(x => item(x, rotuloDia(x), x.dias ? 'nota' : 'vaga'))); $('vazia').hidden = f.fila.length > 0;
   $('conferir').hidden = !f.copiados.length; $('copiados').replaceChildren(...f.copiados.map(x => item(x)));
+  const p = previsao(d, f.copiados), atual = p.ritmos.find(r => r.atual); $('previsao').hidden = !p.total; if (!p.total) return;
+  $('fim').textContent = `${p.total === 1 ? 'Falta 1 repositório' : `Faltam ${p.total} repositórios`}. Com ${d.vagasDia} por dia, termina em ${dataLonga(atual.todos)}.`;
+  $('ritmos').replaceChildren(...p.ritmos.map(r => { const tr = el('tr', r.atual ? 'atual' : ''), th = el('th', '', String(r.v)); th.scope = 'row'; tr.append(th, el('td', '', curta(r.todos)), el('td', '', curta(r.semForks))); return tr; }));
+  $('conta').textContent = [p.forks && `Inclui ${plural(p.forks, 'fork', 'forks')}.`, d.comChave ? '' : p.privados ? `Inclui ${plural(p.privados, 'privado', 'privados')}, pelo número que está nas opções.` : 'Só os públicos: informe os privados nas opções.'].filter(Boolean).join(' ');
 }
 
 async function carregar(fresco) {
