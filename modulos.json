@@ -4,8 +4,8 @@
     {
       "id": "modulos-admin",
       "rotulo": "Admin dos módulos",
-      "descricao": "Todos os módulos do meu-bot num lugar só: a conta onde cada um está, a versão, quais têm vaga para migrar hoje e quais entram na fila. Só lê o GitHub.",
-      "versao": "0.2.2",
+      "descricao": "A migração dos módulos do meu-bot: quantos já mudaram de conta, quais têm vaga para migrar hoje e quais entram na fila. Só lê o GitHub.",
+      "versao": "0.2.3",
       "pasta": "admin",
       "instalar": "instalar.sh",
       "desinstalar": "desinstalar.sh",
@@ -49,7 +49,7 @@
           "O módulo só lê. Mover, publicar ou apagar repositório é no GitHub."
         ],
         "texto": [
-          "Ligue o módulo e abra a página. Ela mostra os repositórios públicos."
+          "Ligue o módulo e abra a página. Ela considera os repositórios públicos."
         ]
       },
       "requisitos": [

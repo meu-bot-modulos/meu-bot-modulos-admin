@@ -3,15 +3,6 @@ const $ = id => document.getElementById(id);
 const el = (tag, classe, texto) => { const e = document.createElement(tag); if (classe) e.className = classe; if (texto) e.textContent = texto; return e; };
 const plural = (n, um, varios) => `${n} ${n === 1 ? um : varios}`;
 
-function linha(r) {
-  const li = el('li'), t = el('div', 'repo'), a = el('a', '', r.nome); a.href = r.url; a.target = '_blank'; a.rel = 'noreferrer';
-  t.append(a);
-  for (const m of r.modulos) t.append(el('span', 'nota', [m.rotulo, m.versao, m.porta && `porta ${m.porta}`].filter(Boolean).join(' · ')));
-  if (r.abertas) t.append(el('span', 'nota', plural(r.abertas, 'issue ou PR aberta', 'issues e PRs abertas')));
-  li.append(t, el('span', r.privado ? 'privado' : 'nota', r.modelo ? 'Modelo' : r.privado ? 'Privado' : 'Público'));
-  return li;
-}
-
 function item(x, estado, classe) {
   const li = el('li'), a = el('a', 'repo', x.nome); a.href = x.url; a.target = '_blank'; a.rel = 'noreferrer';
   li.append(a); if (estado) li.append(el('span', classe, estado)); return li;
@@ -28,13 +19,9 @@ async function carregar(fresco) {
   try {
     const r = await fetch(`/api/modulos${fresco ? '?fresco=1' : ''}`), d = await r.json(); if (!r.ok) throw new Error(d.erro);
     const feitos = d.repos.filter(x => x.conta.toLowerCase() === d.destino?.toLowerCase()).length;
-    $('erro').hidden = true;
+    $('erro').hidden = !d.semConta.length; $('erro').textContent = d.semConta.length ? `Não achei no GitHub: ${d.semConta.join(', ')}. Confira a opção Contas do GitHub.` : '';
     $('situacao').textContent = `${feitos} de ${plural(d.repos.length, 'repositório', 'repositórios')} em ${d.destino}.`;
     migracao(d);
-    $('contas').replaceChildren(...[...d.contas].reverse().map(c => {
-      const s = el('section'), l = d.repos.filter(x => x.conta.toLowerCase() === c.toLowerCase()), ul = el('ul'); ul.append(...l.map(linha));
-      s.append(el('h2', '', c), l.length ? ul : el('p', 'nota', d.semConta.includes(c) ? 'Esta conta não existe no GitHub.' : 'Nenhum módulo aqui ainda.')); return s;
-    }));
     $('quando').textContent = `Lido às ${new Date(d.em).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}.${d.comChave ? '' : ' Só os repositórios públicos.'}`;
   } catch (e) { $('situacao').textContent = ''; $('erro').hidden = false; $('erro').textContent = `Não deu para ler: ${e.message}`; }
   $('atualizar').disabled = false;
