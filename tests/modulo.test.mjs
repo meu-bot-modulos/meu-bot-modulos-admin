@@ -1,5 +1,5 @@
 import test from 'node:test'; import assert from 'node:assert/strict'; import fs from 'node:fs'; import http from 'node:http'; import os from 'node:os'; import path from 'node:path'; import { spawn } from 'node:child_process'; import { fileURLToPath } from 'node:url';
-import { montarFila, previsao, rotuloDia } from '../admin/ui/fila.js';
+import { montarFila, previsao, rotuloDia, rotuloHora } from '../admin/ui/fila.js';
 const R = fileURLToPath(new URL('..', import.meta.url)), l = f => fs.readFileSync(path.join(R, f), 'utf8'), P = 18893;
 const mod = (id, porta, versao = '1.0.0') => ({ id, versao, porta });
 
@@ -8,13 +8,18 @@ test('id, porta e versão batem entre os arquivos', () => {
   assert.equal(m.credenciais, undefined, 'o app não liga módulo com chave por preencher');
   assert.match(l('admin/config.sh'), new RegExp(`^ID=${m.id}$`, 'm')); assert.ok(l('admin/config.sh').includes(`:-${m.pagina.porta}}`)); assert.ok(l('admin/server.mjs').includes(`|| ${m.pagina.porta})`)); assert.equal(JSON.parse(l('package.json')).version, m.versao);
 });
-test('fila: vaga hoje, próximos dias, o que fica e o que já foi copiado', () => {
-  const agora = new Date(2026, 11, 31, 23, 30), em = (d, h) => new Date(2026, 11, d, h).toISOString(), r = (conta, nome, id, modelo) => ({ conta, nome, modelo, url: '', modulos: [mod(id || nome, 1)] });
+test('fila: a conta é das últimas 24 horas, cada um ganha a hora da sua vaga, o que fica e o que já foi copiado', () => {
+  const agora = new Date(2026, 11, 31, 23, 30), em = (d, h, m = 0, s = 0) => new Date(2026, 11, d, h, m, s).toISOString(), r = (conta, nome, id, modelo) => ({ conta, nome, modelo, url: '', modulos: [mod(id || nome, 1)] });
   const repos = ['a', 'b', 'c', 'd'].map(n => r('velha', n)).concat({ ...r('velha', 'secreto'), privado: true }, r('velha', 'fica'), r('velha', 'mod', 'mod', true), r('velha', 'antigo', 'z'), r('Nova', 'renomeado', 'z'));
-  const f = (criados, vagasDia = 2) => montarFila({ repos, destino: 'nova', criados, vagasDia, ficam: ['Fica'] }, agora);
-  assert.deepEqual(f([em(30, 23), em(31, 0)]).fila.map(x => [x.nome, x.dias]), [['a', 0], ['b', 1], ['c', 1], ['d', 2]], 'ontem não gasta a vaga de hoje');
-  const cheio = f([em(31, 1), em(31, 2), em(31, 3)]); assert.equal(cheio.livres, 0); assert.deepEqual(cheio.fila.map(x => x.dias), [1, 1, 2, 2]); assert.deepEqual(cheio.copiados.map(x => x.nome), ['antigo']);
-  assert.equal(cheio.fila[0].quando.getFullYear(), 2027); assert.deepEqual(f([]).fila.slice(0, 3).map(rotuloDia), ['Tem vaga hoje', 'Tem vaga hoje', 'Amanhã']); assert.match(rotuloDia(cheio.fila[2]), /02\/01/);
+  const f = (criados, vagasDia = 2) => montarFila({ repos, destino: 'nova', criados, vagasDia, ficam: ['Fica'] }, agora), rotulos = x => x.fila.map(rotuloDia);
+  const passou = f([em(30, 23), em(31, 0)]); assert.deepEqual([passou.usadas, passou.livres, passou.abre.ja], [1, 1, true], 'o que fez 24 horas devolve a vaga');
+  assert.deepEqual(rotulos(passou), ['Tem vaga agora', 'Amanhã às 00:00', 'Amanhã às 23:30', 'Sáb., 02/01 às 00:00']);
+  const virada = f([em(31, 0), em(30, 23, 45)]); assert.deepEqual([virada.usadas, virada.livres, virada.fila[0].ja], [2, 0, false], 'a meia-noite não zera: ontem à noite ainda gasta vaga');
+  assert.equal(rotuloHora(virada.abre), 'hoje às 23:45'); assert.deepEqual(rotulos(virada), ['Hoje às 23:45', 'Amanhã às 00:00', 'Amanhã às 23:45', 'Sáb., 02/01 às 00:00']);
+  const cheio = f([em(31, 1), em(31, 2), em(31, 3)]); assert.deepEqual([cheio.usadas, cheio.livres], [3, 0]); assert.deepEqual(cheio.fila.map(x => x.dias), [1, 1, 2, 2]); assert.deepEqual(cheio.copiados.map(x => x.nome), ['antigo']);
+  assert.equal(cheio.fila[0].quando.getFullYear(), 2027); assert.equal(rotuloHora(cheio.abre), 'amanhã às 02:00', 'acima do limite, espera a que falta sair'); assert.match(rotuloDia(cheio.fila[2]), /02\/01 às 02:00/);
+  assert.deepEqual(rotulos(f([])).slice(0, 3), ['Tem vaga agora', 'Tem vaga agora', 'Amanhã às 23:30'], 'quem recebe a vaga gasta: o terceiro espera o primeiro');
+  assert.equal(rotuloDia(f([em(31, 1, 0, 30)], 1).fila[0]), 'Amanhã às 01:01', 'a hora sobe para o minuto cheio'); assert.equal(f(['torto', em(31, 23, 0)], 1).usadas, 1);
 });
 test('versão diferente no destino não conta como copiado', () => {
   const f = montarFila({ repos: [{ conta: 'velha', nome: 'junto', modulos: [mod('z', 1, '2.0.0')] }, { conta: 'nova', nome: 'z', modulos: [mod('z', 1)] }], destino: 'nova', criados: [], vagasDia: 5, ficam: [] });
@@ -26,6 +31,8 @@ test('previsão: o fim em cada ritmo, sem o meu-bot nem o que já foi', () => {
   assert.deepEqual([p.total, p.forks, p.ritmos.map(r => r.v)], [236, 38, [1, 3, 5, 10]]); const r = v => p.ritmos.find(x => x.v === v);
   assert.deepEqual(data(r(5).todos), [14, 2, 2027]); assert.deepEqual(data(r(5).semForks), [6, 2, 2027]); assert.deepEqual(data(r(1).todos), [21, 8, 2027]); assert.deepEqual(data(r(10).todos), [21, 1, 2027]);
   assert.deepEqual(data(previsao({ ...d, origem: origem.slice(0, 5), criados: [], privados: 0 }, [], agora).ritmos[2].todos), [28, 12, 2026], 'cabe nas vagas de hoje'); assert.equal(previsao({ ...d, comChave: true }, [], agora).total, 189);
+  assert.deepEqual(data(previsao({ ...d, criados: Array(10).fill(new Date(2026, 11, 27, 20).toISOString()) }, [], agora).ritmos[2].todos), [14, 2, 2027], 'os de ontem à noite contam igual');
+  assert.deepEqual(data(previsao({ ...d, origem: origem.slice(0, 5), criados: Array(5).fill(new Date(2026, 11, 27, 20).toISOString()), privados: 0 }, [], agora).ritmos[2].todos), [29, 12, 2026], 'e tiram as vagas de agora');
 });
 test('lê as contas, mostra o privado só com a chave, e a chave não sai na resposta nem no log', async t => {
   const b = fs.mkdtempSync(path.join(os.tmpdir(), 'adm-')), dir = path.join(b, 'mod'); fs.mkdirSync(dir); fs.writeFileSync(path.join(dir, 'pagina.token'), 'tok'); fs.writeFileSync(path.join(b, 'k.env'), ''); fs.writeFileSync(path.join(dir, 'opcoes.json'), JSON.stringify({ CONTAS: 'velha; nova' }));
