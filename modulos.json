@@ -4,15 +4,15 @@
     {
       "id": "modulos-admin",
       "rotulo": "Admin dos módulos",
-      "descricao": "A migração dos módulos do meu-bot: quando termina, quais têm vaga para migrar hoje e quais entram na fila. Só lê o GitHub.",
-      "versao": "0.3.1",
+      "descricao": "A migração dos módulos do meu-bot: quando termina, quais têm vaga para migrar agora e a que horas abre a vaga dos que entram na fila. Só lê o GitHub.",
+      "versao": "0.3.2",
       "pasta": "admin",
       "instalar": "instalar.sh",
       "desinstalar": "desinstalar.sh",
       "testar": "testar.sh",
       "categoria": "Administração",
       "exemplos": [
-        "Tem vaga para migrar mais um módulo hoje?",
+        "Tem vaga para migrar mais um módulo agora?",
         "Quais módulos ainda faltam migrar?",
         "Quando termina a migração?"
       ],
@@ -29,7 +29,7 @@
           "rotulo": "Vagas por dia",
           "tipo": "texto",
           "padrao": "5",
-          "ajuda": "Quantos repositórios criar por dia na conta de destino, de 1 a 50. O GitHub barra quem cria muitos em pouco tempo e não informa o limite."
+          "ajuda": "Quantos repositórios criar a cada 24 horas na conta de destino, de 1 a 50. A vaga volta quando a criação faz 24 horas, não à meia-noite. O GitHub barra quem cria muitos em pouco tempo e não informa o limite."
         },
         {
           "chave": "FICAM",
