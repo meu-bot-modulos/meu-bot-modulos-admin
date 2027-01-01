@@ -1,5 +1,7 @@
 # meu-bot-modulos-admin
 
+[![MBP 1](https://img.shields.io/badge/MBP-1-2f6feb)](https://github.com/meu-bot-modulos/meu-bot-protocol)
+
 Módulo do meu-bot para administrar os outros módulos enquanto eles mudam de `diegofornalha` para `meu-bot-modulos`.
 
 A página conta quantos módulos já estão no destino, mostra os próximos a migrar e os que já estão nas duas contas.
