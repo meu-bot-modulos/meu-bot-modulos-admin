@@ -11,4 +11,4 @@ try {
   if (nome && !x) { console.log(`${nome}: não está na fila (nome errado, fica na conta de origem ou é privado)`); process.exit(1); }
   for (const i of x ? [x] : f.fila) console.log(`${i.nome}: ${rotuloDia(i)}`);
   process.exit((x ? x.ja : f.livres > 0) ? 0 : 3);
-} catch (e) { console.error(e.message); process.exit(1); }
+} catch (e) { console.error(e.message + (e.volta ? ` Volta às ${new Date(e.volta).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}.` : '')); process.exit(1); }

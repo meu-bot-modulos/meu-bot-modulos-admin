@@ -2,8 +2,8 @@
 # Liga o módulo: copia esta pasta para a pasta do módulo na
 # máquina e sobe a página só em 127.0.0.1:<PORTA>. Quem roda é o meu-bot (página Módulos), neste computador ou por SSH
 # numa cópia desta pasta: nada aqui olha para fora dela. Recebe MODULO_DIR, MODULO_PAGINA_TOKEN (arquivo com o token da
-# página), MODULO_OPCOES, MODULO_PRODUTO e MODULO_VERSAO; PORTA_DE_TESTE troca a porta. O módulo só lê o GitHub e não
-# guarda dados.
+# página), MODULO_OPCOES, MODULO_PRODUTO e MODULO_VERSAO; PORTA_DE_TESTE troca a porta. O módulo só lê o GitHub e guarda
+# uma coisa só: a última leitura (leitura.json na pasta do módulo), para não reler a cada vez que liga.
 set -eu
 AQUI=$(cd "$(dirname "$0")" && pwd)
 export PATH="$HOME/.local/bin:/opt/homebrew/bin:/usr/local/bin:$PATH"

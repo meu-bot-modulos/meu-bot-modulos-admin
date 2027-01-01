@@ -5,7 +5,7 @@
       "id": "modulos-admin",
       "rotulo": "Admin dos módulos",
       "descricao": "A migração dos módulos do meu-bot: quando termina, quais têm vaga para migrar agora e a que horas abre a vaga dos que entram na fila. Só lê o GitHub.",
-      "versao": "0.3.2",
+      "versao": "0.3.3",
       "pasta": "admin",
       "instalar": "instalar.sh",
       "desinstalar": "desinstalar.sh",

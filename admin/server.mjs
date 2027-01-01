@@ -6,6 +6,8 @@ import { ler } from './github.mjs'; import { contas, vagasDia, ficam, privados }
 
 const UI = path.join(path.dirname(fileURLToPath(import.meta.url)), 'ui');
 const PORTA = Number(process.env.PORTA || 8896), TOKEN_ARQ = process.env.MODULO_PAGINA_TOKEN || '';
+// A última leitura do GitHub, guardada na pasta do módulo (fora de app/, então religar ou atualizar não a apaga).
+const LEITURA = process.env.MODULO_DIR ? path.join(process.env.MODULO_DIR, 'leitura.json') : '';
 const TIPOS = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8' };
 const CSP = "default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'";
 
@@ -33,12 +35,12 @@ const servidor = http.createServer(async (req, res) => {
     }
     if (req.method !== 'GET') return json(res, 405, { erro: 'método' });
     if (rota === '/api/estado') return json(res, 200, { ok: true });
-    if (rota === '/api/modulos') return json(res, 200, { ...await ler({ contas: contas(), chave: chave(), fresco: u.searchParams.get('fresco') === '1' }), vagasDia: vagasDia(), ficam: ficam(), privados: privados() });
+    if (rota === '/api/modulos') return json(res, 200, { ...await ler({ contas: contas(), chave: chave(), fresco: u.searchParams.get('fresco') === '1', arquivo: LEITURA }), vagasDia: vagasDia(), ficam: ficam(), privados: privados() });
     const nome = rota === '/' ? 'index.html' : rota.slice(1), arq = path.join(UI, nome);
     if (!/^[a-z0-9-]+\.(html|js|css)$/.test(nome) || !fs.existsSync(arq)) return json(res, 404, { erro: 'não existe' });
     res.writeHead(200, { 'content-type': TIPOS[path.extname(nome)], 'cache-control': 'no-store', 'x-content-type-options': 'nosniff', 'content-security-policy': CSP, 'referrer-policy': 'no-referrer' });
     fs.createReadStream(arq).pipe(res);
-  } catch (e) { console.log('ERRO', e.message); json(res, 500, { erro: e.message }); }
+  } catch (e) { console.log('ERRO', e.message); json(res, 500, { erro: e.message, volta: e.volta ? new Date(e.volta).toISOString() : undefined }); }
 });
 for (const s of ['SIGTERM', 'SIGINT']) process.on(s, () => process.exit(0));
 servidor.listen(PORTA, '127.0.0.1', () => console.log(`Administração dos módulos em http://127.0.0.1:${PORTA}`));

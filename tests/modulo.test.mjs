@@ -53,3 +53,23 @@ test('lê as contas, mostra o privado só com a chave, e a chave não sai na res
   assert.deepEqual(nomes(d), ['meu-bot-a', 'meu-bot-b']); assert.equal(d.destino, 'nova'); assert.equal(d.vagasDia, 5); assert.deepEqual(d.criados, []); assert.deepEqual([...metodos], ['GET'], 'só lê');
   assert.ok(!JSON.stringify(d).includes('segredo-gh') && !fs.readFileSync(path.join(dir, 'servico.log'), 'utf8').includes('segredo-gh'));
 });
+test('acabadas as leituras, a lista vem pela busca; religado, vale a leitura guardada; e com o GitHub fora ela segue na tela com aviso', async t => {
+  const b = fs.mkdtempSync(path.join(os.tmpdir(), 'adm-')), arquivo = path.join(b, 'leitura.json'), pedidos = []; let fora = false;
+  const pub = { name: 'meu-bot-a', full_name: 'velha/meu-bot-a', owner: { login: 'velha' }, private: false, default_branch: 'main', html_url: '', pushed_at: '2026-01-01T00:00:00Z', created_at: '2026-01-01T00:00:00Z' };
+  const gh = http.createServer((q, r) => { const u = new URL(q.url, 'http://x'), p = u.pathname; pedidos.push(p); if (fora) { r.statusCode = 500; return r.end(); }
+    if (p.startsWith('/users/')) { r.writeHead(403, { 'x-ratelimit-remaining': '0', 'x-ratelimit-reset': String(Math.ceil(Date.now() / 1000) + 600) }); return r.end(); }
+    if (p === '/search/repositories') { const c = /^user:(\S+) fork:true$/.exec(u.searchParams.get('q'))?.[1]; if (c === 'sumiu') { r.statusCode = 422; return r.end(); } return r.end(JSON.stringify({ incomplete_results: false, items: c === 'velha' ? [pub] : [] })); }
+    if (p === '/velha/meu-bot-a/main/modulos.json') return r.end(JSON.stringify({ modulos: [{ id: 'a', versao: '1.0.0' }] })); r.statusCode = 404; r.end(); }).listen(0, '127.0.0.1');
+  await new Promise(ok => gh.once('listening', ok)); const antes = process.env.GITHUB_API_TESTE; process.env.GITHUB_API_TESTE = `http://127.0.0.1:${gh.address().port}`;
+  t.after(() => { gh.close(); fs.rmSync(b, { recursive: true, force: true }); if (antes === undefined) delete process.env.GITHUB_API_TESTE; else process.env.GITHUB_API_TESTE = antes; });
+  const pede = { contas: ['velha', 'sumiu', 'nova'], chave: 'segredo-gh', arquivo }, nomes = d => d.repos.map(x => x.nome), listagens = () => pedidos.filter(p => p.startsWith('/users/')).length;
+  const { ler } = await import('../admin/github.mjs?primeira'), d = await ler(pede);
+  assert.deepEqual([nomes(d), d.semConta, d.criados, d.aviso], [['meu-bot-a'], ['sumiu'], [], undefined]); assert.equal(listagens(), 1, 'depois da recusa não insiste na listagem');
+  assert.equal(fs.statSync(arquivo).mode & 0o777, 0o600); assert.ok(!fs.readFileSync(arquivo, 'utf8').includes('segredo-gh'), 'a chave não vai para o disco');
+  fora = true; const religado = (await import('../admin/github.mjs?religado')).ler, feitos = pedidos.length;
+  assert.equal((await religado(pede)).em, d.em); assert.equal(pedidos.length, feitos, 'dentro dos 10 minutos, religar não relê o GitHub');
+  const velha = await religado({ ...pede, fresco: true }); assert.deepEqual([nomes(velha), velha.em, velha.aviso], [['meu-bot-a'], d.em, { motivo: 'O GitHub respondeu 500.', volta: null }]);
+  assert.equal((await religado({ ...pede, chave: 'outra', fresco: false }).catch(e => e)).message, 'O GitHub respondeu 500.', 'a leitura de outra chave não serve');
+  await assert.rejects(religado({ ...pede, arquivo: undefined, fresco: true }), /500/, 'sem arquivo (npm run vaga) não aceita leitura velha');
+  fora = false; const e = await (await import('../admin/github.mjs?semBusca')).ler({ contas: ['velha'], chave: '', fresco: true }).then(() => null, e => e); assert.equal(e, null, 'sem chave a busca também responde');
+});
