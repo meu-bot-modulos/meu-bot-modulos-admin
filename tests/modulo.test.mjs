@@ -1,5 +1,5 @@
 import test from 'node:test'; import assert from 'node:assert/strict'; import fs from 'node:fs'; import http from 'node:http'; import os from 'node:os'; import path from 'node:path'; import { spawn } from 'node:child_process'; import { fileURLToPath } from 'node:url';
-import { montarFila, previsao, rotuloDia, rotuloHora } from '../admin/ui/fila.js';
+import { estadoVaga, montarFila, previsao, rotuloDia, rotuloHora, textoVagas } from '../admin/ui/fila.js';
 const R = fileURLToPath(new URL('..', import.meta.url)), l = f => fs.readFileSync(path.join(R, f), 'utf8'), P = 18893;
 const mod = (id, porta, versao = '1.0.0') => ({ id, versao, porta });
 
@@ -20,6 +20,13 @@ test('fila: a conta é das últimas 24 horas, cada um ganha a hora da sua vaga, 
   assert.equal(cheio.fila[0].quando.getFullYear(), 2027); assert.equal(rotuloHora(cheio.abre), 'amanhã às 02:00', 'acima do limite, espera a que falta sair'); assert.match(rotuloDia(cheio.fila[2]), /02\/01 às 02:00/);
   assert.deepEqual(rotulos(f([])).slice(0, 3), ['Tem vaga agora', 'Tem vaga agora', 'Amanhã às 23:30'], 'quem recebe a vaga gasta: o terceiro espera o primeiro');
   assert.equal(rotuloDia(f([em(31, 1, 0, 30)], 1).fila[0]), 'Amanhã às 01:01', 'a hora sobe para o minuto cheio'); assert.equal(f(['torto', em(31, 23, 0)], 1).usadas, 1);
+});
+test('com a leitura velha ou sem os privados a página não afirma vaga nem hora', () => {
+  const agora = new Date(2026, 11, 31, 12), f = criados => montarFila({ repos: [{ conta: 'velha', nome: 'a', url: '', modulos: [] }], destino: 'nova', criados, vagasDia: 1, ficam: [] }, agora);
+  const livre = f([]), cheia = f([new Date(2026, 11, 31, 9).toISOString()]), incertas = [{ aviso: { motivo: 'x', volta: null } }, { semPrivados: { volta: '2026-12-31T16:00:00Z' } }], certa = { semPrivados: null };
+  assert.match(textoVagas(livre, certa), /^Resta 1 vaga agora/); assert.deepEqual(estadoVaga(livre.fila[0], certa), ['Tem vaga agora', 'vaga']);
+  assert.match(textoVagas(cheia, certa), /^Sem vaga agora: 1 repositório criado .* amanhã às 09:00\.$/); assert.deepEqual(estadoVaga(cheia.fila[0], certa), ['Amanhã às 09:00', 'nota']);
+  for (const d of incertas) for (const x of [livre, cheia]) { assert.match(textoVagas(x, d), /^Não dá para confirmar/); assert.deepEqual(estadoVaga(x.fila[0], d), ['', '']); }
 });
 test('versão diferente no destino não conta como copiado', () => {
   const f = montarFila({ repos: [{ conta: 'velha', nome: 'junto', modulos: [mod('z', 1, '2.0.0')] }, { conta: 'nova', nome: 'z', modulos: [mod('z', 1)] }], destino: 'nova', criados: [], vagasDia: 5, ficam: [] });
@@ -52,4 +59,51 @@ test('lê as contas, mostra o privado só com a chave, e a chave não sai na res
   fs.writeFileSync(path.join(b, 'k.env'), "GITHUB_TOKEN='segredo-gh'\n"); const d = await pega();
   assert.deepEqual(nomes(d), ['meu-bot-a', 'meu-bot-b']); assert.equal(d.destino, 'nova'); assert.equal(d.vagasDia, 5); assert.deepEqual(d.criados, []); assert.deepEqual([...metodos], ['GET'], 'só lê');
   assert.ok(!JSON.stringify(d).includes('segredo-gh') && !fs.readFileSync(path.join(dir, 'servico.log'), 'utf8').includes('segredo-gh'));
+});
+test('acabadas as leituras, a lista vem pela busca; religado, vale a leitura guardada; e com o GitHub fora ela segue na tela com aviso', async t => {
+  const b = fs.mkdtempSync(path.join(os.tmpdir(), 'adm-')), arquivo = path.join(b, 'leitura.json'), pedidos = []; let fora = false;
+  const pub = { name: 'meu-bot-a', full_name: 'velha/meu-bot-a', owner: { login: 'velha' }, private: false, default_branch: 'main', html_url: '', pushed_at: '2026-01-01T00:00:00Z', created_at: '2026-01-01T00:00:00Z' };
+  const gh = http.createServer((q, r) => { const u = new URL(q.url, 'http://x'), p = u.pathname; pedidos.push(p); if (fora) { r.statusCode = 500; return r.end(); }
+    if (p.startsWith('/users/')) { r.writeHead(403, { 'x-ratelimit-remaining': '0', 'x-ratelimit-reset': String(Math.ceil(Date.now() / 1000) + 600) }); return r.end(); }
+    if (p === '/search/repositories') { const c = /^user:(\S+) fork:true$/.exec(u.searchParams.get('q'))?.[1]; if (c === 'sumiu') { r.statusCode = 422; return r.end(); } return r.end(JSON.stringify({ incomplete_results: false, items: c === 'velha' ? [pub] : [] })); }
+    if (p === '/velha/meu-bot-a/main/modulos.json') return r.end(JSON.stringify({ modulos: [{ id: 'a', versao: '1.0.0' }] })); r.statusCode = 404; r.end(); }).listen(0, '127.0.0.1');
+  await new Promise(ok => gh.once('listening', ok)); const antes = process.env.GITHUB_API_TESTE; process.env.GITHUB_API_TESTE = `http://127.0.0.1:${gh.address().port}`;
+  t.after(() => { gh.close(); fs.rmSync(b, { recursive: true, force: true }); if (antes === undefined) delete process.env.GITHUB_API_TESTE; else process.env.GITHUB_API_TESTE = antes; });
+  const pede = { contas: ['velha', 'sumiu', 'nova'], chave: 'segredo-gh', arquivo }, nomes = d => d.repos.map(x => x.nome), listagens = () => pedidos.filter(p => p.startsWith('/users/')).length;
+  const { ler } = await import('../admin/github.mjs?primeira'), d = await ler(pede);
+  assert.deepEqual([nomes(d), d.semConta, d.criados, d.aviso], [['meu-bot-a'], ['sumiu'], [], undefined]); assert.equal(listagens(), 1, 'depois da recusa não insiste na listagem');
+  assert.equal(fs.statSync(arquivo).mode & 0o777, 0o600); assert.ok(!fs.readFileSync(arquivo, 'utf8').includes('segredo-gh'), 'a chave não vai para o disco');
+  fora = true; const religado = (await import('../admin/github.mjs?religado')).ler, feitos = pedidos.length;
+  assert.equal((await religado(pede)).em, d.em); assert.equal(pedidos.length, feitos, 'dentro dos 10 minutos, religar não relê o GitHub');
+  const velha = await religado({ ...pede, fresco: true }); assert.deepEqual([nomes(velha), velha.em, velha.aviso], [['meu-bot-a'], d.em, { motivo: 'O GitHub respondeu 500.', volta: null }]);
+  assert.equal((await religado({ ...pede, chave: 'outra', fresco: false }).catch(e => e)).message, 'O GitHub respondeu 500.', 'a leitura de outra chave não serve');
+  await assert.rejects(religado({ ...pede, exata: true }), /500/, 'npm run vaga não aceita leitura velha');
+  fora = false; const e = await (await import('../admin/github.mjs?semBusca')).ler({ contas: ['velha'], chave: '', fresco: true, arquivo: path.join(b, 'sem-chave.json') }).then(() => null, e => e); assert.equal(e, null, 'sem chave a busca também responde');
+});
+const semLeituras = r => { r.writeHead(403, { 'x-ratelimit-remaining': '0', 'x-ratelimit-reset': String(Math.ceil(Date.now() / 1000) + 600) }); r.end(); };
+test('npm run vaga não decide pela busca: acabadas as leituras, sai com 1 e diz a hora da volta', async t => {
+  const b = fs.mkdtempSync(path.join(os.tmpdir(), 'adm-')), opcoes = path.join(b, 'opcoes.json'), pedidos = []; fs.writeFileSync(opcoes, JSON.stringify({ CONTAS: 'velha; nova' }));
+  // A busca está atrasada: não mostra o que acabou de ser criado, e por ela haveria vaga.
+  const gh = http.createServer((q, r) => { const p = new URL(q.url, 'http://x').pathname; pedidos.push(p); if (p.startsWith('/users/')) return semLeituras(r); r.end(JSON.stringify({ incomplete_results: false, items: [] })); }).listen(0, '127.0.0.1');
+  await new Promise(ok => gh.once('listening', ok)); t.after(() => { gh.close(); fs.rmSync(b, { recursive: true, force: true }); });
+  // Sem GITHUB_TOKEN e sem gh no PATH: é o caso sem chave.
+  const env = { PATH: b, MODULO_OPCOES: opcoes, GITHUB_API_TESTE: `http://127.0.0.1:${gh.address().port}` };
+  const v = await new Promise(ok => { const c = spawn(process.execPath, [path.join(R, 'admin/vaga.mjs')], { env }); let s = ''; c.stdout.on('data', d => { s += d; }); c.stderr.on('data', d => { s += d; }); c.on('close', codigo => ok({ codigo, s })); });
+  assert.equal(v.codigo, 1, v.s); assert.match(v.s, /pediu para esperar.*Volta às \d\d:\d\d/); assert.doesNotMatch(v.s, /vagas agora/); assert.ok(!pedidos.includes('/search/repositories'));
+});
+test('com chave e sem leituras, a página segue com os públicos e avisa que os privados podem faltar', async t => {
+  const repo = (name, priv) => ({ name, full_name: `velha/${name}`, owner: { login: 'velha' }, private: priv, default_branch: 'main', html_url: '', pushed_at: '2026-01-01T00:00:00Z', created_at: '2026-01-01T00:00:00Z' }), pedidos = [];
+  let listagem = false;
+  const gh = http.createServer((q, r) => { const u = new URL(q.url, 'http://x'), p = u.pathname, ok = o => r.end(JSON.stringify(o)); pedidos.push(p);
+    if (p === '/search/repositories') return ok({ incomplete_results: false, items: u.searchParams.get('q').startsWith('user:velha ') ? [repo('meu-bot-a', false), repo('meu-bot-b', true)] : [] });
+    if (p === '/velha/meu-bot-a/main/modulos.json') return ok({ modulos: [{ id: 'a', versao: '1.0.0' }] });
+    if (listagem && p.startsWith('/users/')) return ok(p === '/users/velha/repos' ? [repo('meu-bot-a', false)] : []); semLeituras(r); }).listen(0, '127.0.0.1');
+  await new Promise(ok => gh.once('listening', ok)); const antes = process.env.GITHUB_API_TESTE; process.env.GITHUB_API_TESTE = `http://127.0.0.1:${gh.address().port}`;
+  t.after(() => { gh.close(); if (antes === undefined) delete process.env.GITHUB_API_TESTE; else process.env.GITHUB_API_TESTE = antes; });
+  const pede = { contas: ['velha', 'nova'], chave: 'segredo-gh' }, nomes = d => d.repos.map(x => x.nome);
+  const d = await (await import('../admin/github.mjs?semPrivados')).ler(pede);
+  assert.deepEqual(nomes(d), ['meu-bot-a']); assert.ok(new Date(d.semPrivados.volta) > new Date()); assert.ok(!pedidos.includes('/user/repos'), 'já recusado, não insiste');
+  listagem = true; const meio = await (await import('../admin/github.mjs?acabouNoMeio')).ler(pede);
+  assert.deepEqual(nomes(meio), ['meu-bot-a']); assert.ok(meio.semPrivados, 'as leituras acabaram depois da listagem');
+  await assert.rejects((await import('../admin/github.mjs?exata')).ler({ ...pede, exata: true }), e => Boolean(e.volta), 'npm run vaga não aceita leitura pela metade');
 });

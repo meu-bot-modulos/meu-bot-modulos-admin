@@ -36,3 +36,12 @@ export const dataLonga = (d, ano = true) => d.toLocaleDateString('pt-BR', { day:
 /** "hoje às 18:59", "amanhã às 01:13" ou "qui., 31/12 às 18:59". */
 export const rotuloHora = x => `${x.dias === 0 ? 'hoje' : x.dias === 1 ? 'amanhã' : x.quando.toLocaleDateString('pt-BR', { weekday: 'short', day: '2-digit', month: '2-digit' })} às ${x.quando.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}`;
 export const rotuloDia = x => x.ja ? 'Tem vaga agora' : rotuloHora(x).replace(/^./, c => c.toUpperCase());
+export const plural = (n, um, varios) => `${n} ${n === 1 ? um : varios}`;
+// Com a leitura velha não se sabe o que foi criado depois dela, e sem os privados a conta das criações pode sair menor:
+// nos dois casos nem vaga nem hora se afirmam.
+const incerta = d => Boolean(d.aviso || d.semPrivados);
+export const textoVagas = (f, d) => incerta(d) ? 'Não dá para confirmar se há vaga agora: falta uma leitura completa do GitHub.'
+  : f.livres ? `${f.livres === 1 ? 'Resta 1 vaga' : `Restam ${f.livres} vagas`} agora, de ${f.vagasDia} a cada 24 horas.`
+  : `Sem vaga agora: ${plural(f.usadas, 'repositório criado', 'repositórios criados')} nas últimas 24 horas, limite de ${f.vagasDia}. A próxima abre ${rotuloHora(f.abre)}.`;
+/** O texto e a classe ao lado de cada módulo da fila. */
+export const estadoVaga = (x, d) => incerta(d) ? ['', ''] : [rotuloDia(x), x.ja ? 'vaga' : 'nota'];
