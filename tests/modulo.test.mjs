@@ -1,5 +1,5 @@
 import test from 'node:test'; import assert from 'node:assert/strict'; import fs from 'node:fs'; import http from 'node:http'; import os from 'node:os'; import path from 'node:path'; import { spawn } from 'node:child_process'; import { fileURLToPath } from 'node:url';
-import { montarFila, previsao, rotuloDia, rotuloHora } from '../admin/ui/fila.js';
+import { estadoVaga, montarFila, previsao, rotuloDia, rotuloHora, textoVagas } from '../admin/ui/fila.js';
 const R = fileURLToPath(new URL('..', import.meta.url)), l = f => fs.readFileSync(path.join(R, f), 'utf8'), P = 18893;
 const mod = (id, porta, versao = '1.0.0') => ({ id, versao, porta });
 
@@ -20,6 +20,13 @@ test('fila: a conta é das últimas 24 horas, cada um ganha a hora da sua vaga, 
   assert.equal(cheio.fila[0].quando.getFullYear(), 2027); assert.equal(rotuloHora(cheio.abre), 'amanhã às 02:00', 'acima do limite, espera a que falta sair'); assert.match(rotuloDia(cheio.fila[2]), /02\/01 às 02:00/);
   assert.deepEqual(rotulos(f([])).slice(0, 3), ['Tem vaga agora', 'Tem vaga agora', 'Amanhã às 23:30'], 'quem recebe a vaga gasta: o terceiro espera o primeiro');
   assert.equal(rotuloDia(f([em(31, 1, 0, 30)], 1).fila[0]), 'Amanhã às 01:01', 'a hora sobe para o minuto cheio'); assert.equal(f(['torto', em(31, 23, 0)], 1).usadas, 1);
+});
+test('com a leitura velha a página não afirma vaga nem hora', () => {
+  const agora = new Date(2026, 11, 31, 12), f = criados => montarFila({ repos: [{ conta: 'velha', nome: 'a', url: '', modulos: [] }], destino: 'nova', criados, vagasDia: 1, ficam: [] }, agora);
+  const livre = f([]), cheia = f([new Date(2026, 11, 31, 9).toISOString()]), velha = { motivo: 'x', volta: null };
+  assert.match(textoVagas(livre), /^Resta 1 vaga agora/); assert.deepEqual(estadoVaga(livre.fila[0]), ['Tem vaga agora', 'vaga']);
+  assert.match(textoVagas(cheia), /^Sem vaga agora: 1 repositório criado .* amanhã às 09:00\.$/); assert.deepEqual(estadoVaga(cheia.fila[0]), ['Amanhã às 09:00', 'nota']);
+  for (const x of [livre, cheia]) { assert.match(textoVagas(x, velha), /^Não dá para confirmar/); assert.deepEqual(estadoVaga(x.fila[0], velha), ['', '']); }
 });
 test('versão diferente no destino não conta como copiado', () => {
   const f = montarFila({ repos: [{ conta: 'velha', nome: 'junto', modulos: [mod('z', 1, '2.0.0')] }, { conta: 'nova', nome: 'z', modulos: [mod('z', 1)] }], destino: 'nova', criados: [], vagasDia: 5, ficam: [] });
