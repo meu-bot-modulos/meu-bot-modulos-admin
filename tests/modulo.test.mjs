@@ -1,5 +1,5 @@
 import test from 'node:test'; import assert from 'node:assert/strict'; import fs from 'node:fs'; import http from 'node:http'; import os from 'node:os'; import path from 'node:path'; import { spawn } from 'node:child_process'; import { fileURLToPath } from 'node:url';
-import { estadoVaga, montarFila, previsao, rotuloDia, rotuloHora, textoVagas } from '../admin/ui/fila.js';
+import { avisoBusca, estadoVaga, montarFila, previsao, rotuloDia, rotuloHora, textoVagas } from '../admin/ui/fila.js';
 const R = fileURLToPath(new URL('..', import.meta.url)), l = f => fs.readFileSync(path.join(R, f), 'utf8'), P = 18893;
 const mod = (id, porta, versao = '1.0.0') => ({ id, versao, porta });
 
@@ -106,4 +106,28 @@ test('com chave e sem leituras, a página segue com os públicos e avisa que os 
   listagem = true; const meio = await (await import('../admin/github.mjs?acabouNoMeio')).ler(pede);
   assert.deepEqual(nomes(meio), ['meu-bot-a']); assert.ok(meio.semPrivados, 'as leituras acabaram depois da listagem');
   await assert.rejects((await import('../admin/github.mjs?exata')).ler({ ...pede, exata: true }), e => Boolean(e.volta), 'npm run vaga não aceita leitura pela metade');
+});
+test('a leitura sem os privados não toma o lugar da completa, e a lista que veio pela busca é avisada', async t => {
+  const b = fs.mkdtempSync(path.join(os.tmpdir(), 'adm-')), arquivo = path.join(b, 'leitura.json'); let modo = 'tudo', pedidos = 0;
+  const repo = (name, priv) => ({ name, full_name: `velha/${name}`, owner: { login: 'velha' }, private: priv, default_branch: 'main', html_url: '', pushed_at: '2026-01-01T00:00:00Z', created_at: '2026-01-01T00:00:00Z' }), pub = repo('meu-bot-a', false), pri = repo('meu-bot-b', true);
+  const gh = http.createServer((q, r) => { const u = new URL(q.url, 'http://x'), p = u.pathname, ok = o => r.end(JSON.stringify(o)); pedidos++;
+    if (modo === 'fora') { r.statusCode = 500; return r.end(); }
+    if (p === '/search/repositories') return ok({ incomplete_results: false, items: u.searchParams.get('q').startsWith('user:velha ') ? [pub] : [] });
+    if (p === '/velha/meu-bot-a/main/modulos.json') return ok({ modulos: [{ id: 'a', versao: '1.0.0' }] });
+    if (modo === 'semLeituras') return semLeituras(r);
+    if (p === '/users/velha/repos') return ok([pub]); if (p === '/users/nova/repos') return ok([]); if (p === '/user/repos') return ok([pub, pri]);
+    if (p === '/repos/velha/meu-bot-b/contents/modulos.json') return ok({ modulos: [{ id: 'b', versao: '1.0.0' }] }); r.statusCode = 404; r.end(); }).listen(0, '127.0.0.1');
+  await new Promise(ok => gh.once('listening', ok)); const antes = process.env.GITHUB_API_TESTE; process.env.GITHUB_API_TESTE = `http://127.0.0.1:${gh.address().port}`;
+  t.after(() => { gh.close(); fs.rmSync(b, { recursive: true, force: true }); if (antes === undefined) delete process.env.GITHUB_API_TESTE; else process.env.GITHUB_API_TESTE = antes; });
+  const pede = { contas: ['velha', 'nova'], chave: 'segredo-gh', arquivo }, nomes = d => d.repos.map(x => x.nome), noDisco = () => nomes(JSON.parse(fs.readFileSync(arquivo, 'utf8')).dados);
+  const { ler } = await import('../admin/github.mjs?parcial'), completa = await ler(pede);
+  assert.deepEqual([nomes(completa), completa.pelaBusca, avisoBusca(completa)], [['meu-bot-a', 'meu-bot-b'], false, '']);
+  modo = 'semLeituras'; const meia = await ler({ ...pede, fresco: true });
+  assert.deepEqual([nomes(meia), Boolean(meia.semPrivados), meia.pelaBusca], [['meu-bot-a'], true, true]); assert.match(avisoBusca(meia), /pode estar atrasada/);
+  assert.deepEqual(noDisco(), ['meu-bot-a', 'meu-bot-b'], 'a completa continua guardada');
+  const feitos = pedidos; assert.equal((await ler(pede)).em, meia.em); assert.equal(pedidos, feitos, 'a incompleta também vale 10 minutos: não relê a cada minuto');
+  modo = 'fora'; const volta = await ler({ ...pede, fresco: true }); assert.deepEqual([nomes(volta), volta.em, avisoBusca({ ...meia, aviso: volta.aviso })], [['meu-bot-a', 'meu-bot-b'], completa.em, '']);
+  modo = 'tudo'; const outra = await ler({ ...pede, fresco: true }); assert.equal((await ler(pede)).em, outra.em, 'a completa nova substitui as duas'); assert.deepEqual(noDisco(), ['meu-bot-a', 'meu-bot-b']);
+  // Sem completa guardada, a incompleta é melhor que nada.
+  fs.rmSync(arquivo); modo = 'semLeituras'; await (await import('../admin/github.mjs?soParcial')).ler(pede); assert.deepEqual(noDisco(), ['meu-bot-a']);
 });

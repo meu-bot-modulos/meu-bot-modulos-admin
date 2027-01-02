@@ -15,7 +15,8 @@ Antes de criar um repositório no destino, confira: `npm run vaga -- meu-bot-exe
 **Só lê o GitHub.** Mover, publicar ou apagar repositório continua no GitHub.
 
 - No app não há chave: contam só os repositórios públicos. (O app não deixa ligar um módulo com chave por preencher, nem opcional.)
-- Sem chave o GitHub deixa 60 leituras por hora para a rede inteira, e qualquer outra coisa que o leia daqui gasta as mesmas. Por isso a página lê pouco e aguenta ficar sem: a leitura vale 10 minutos e fica guardada em `leitura.json`, na pasta do módulo (religar não relê); quando as 60 acabam, a lista das contas vem pela busca do GitHub, que tem outro limite (10 por minuto) e pode demorar um instante a mostrar um repositório recém-criado; e se o GitHub não responder, a página mostra a última leitura, diz de quando ela é e a que horas ele volta, sem afirmar se há vaga.
+- Sem chave o GitHub deixa 60 leituras por hora para a rede inteira, e qualquer outra coisa que o leia daqui gasta as mesmas. Por isso a página lê pouco e aguenta ficar sem: a leitura vale 10 minutos e fica guardada em `leitura.json`, na pasta do módulo (religar não relê); quando as 60 acabam, a lista das contas vem pela busca do GitHub, que tem outro limite (10 por minuto) e pode demorar um instante a mostrar um repositório recém-criado (a página avisa); e se o GitHub não responder, a página mostra a última leitura, diz de quando ela é e a que horas ele volta, sem afirmar se há vaga.
 - Fora do app, `npm run vaga` usa `GITHUB_TOKEN` ou o login do `gh`, só para ler. Ele não usa a busca nem a leitura guardada: se as leituras acabaram, sai com 1 e diz a que horas o GitHub volta.
 - As contas ficam na opção **Contas do GitHub**; a última é o destino.
-- Testes: `npm test` (com um GitHub falso local).
+- Com chave, se as leituras acabam antes dos privados, a página segue sem eles e avisa; essa leitura incompleta não toma o lugar da completa em `leitura.json`.
+- Testes: `npm test` (com um GitHub falso local). Rodam também no GitHub, a cada PR e na `main`.

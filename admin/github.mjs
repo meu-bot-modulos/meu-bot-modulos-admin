@@ -2,7 +2,7 @@
 import fs from 'node:fs'; import crypto from 'node:crypto';
 const API = process.env.GITHUB_API_TESTE || 'https://api.github.com', CRU = process.env.GITHUB_API_TESTE || 'https://raw.githubusercontent.com';
 const VALE = 10 * 60_000;
-let guardado = null, espera = { chave: null, ate: 0 };
+let guardado = null, parcial = null, espera = { chave: null, ate: 0 };
 
 async function pedir(url, chave, tipo = 'application/vnd.github+json') {
   const r = await fetch(url, { headers: { accept: tipo, 'user-agent': 'meu-bot-modulos-admin', ...(chave ? { authorization: `Bearer ${chave}` } : {}) }, signal: AbortSignal.timeout(20_000) });
@@ -29,9 +29,11 @@ async function paginas(rota, chave, campo) {
 // Os repositórios de uma conta. A listagem gasta o limite geral (sem chave, 60 leituras por hora para a rede inteira);
 // quando ele acaba, a busca responde o mesmo por outro limite, que volta a cada minuto. Até o geral voltar, vai direto nela.
 // Na leitura exata não há busca: ela pode demorar a mostrar o que acabou de ser criado.
-async function daConta(c, chave, exata) {
+// `atrasada` avisa quem chamou que a lista veio pela busca.
+async function daConta(c, chave, exata, atrasada) {
   if (exata) return paginas(`/users/${c}/repos`, chave);
   if (!(espera.chave === chave && Date.now() < espera.ate)) try { return await paginas(`/users/${c}/repos`, chave); } catch (e) { if (!e.volta) throw e; espera = { chave, ate: e.volta }; }
+  atrasada();
   try { return await paginas(`/search/repositories?q=${encodeURIComponent(`user:${c} fork:true`)}`, chave, 'items'); } catch (e) { if (e.status === 422) return null; throw e; }
 }
 
@@ -50,10 +52,14 @@ export async function ler({ contas, chave, fresco, arquivo, exata }) {
   const marca = crypto.createHash('sha256').update(JSON.stringify([contas, chave])).digest('hex'); // a chave não vai para o disco
   if (arquivo && guardado?.marca !== marca) try { const g = JSON.parse(fs.readFileSync(arquivo, 'utf8')); if (g.marca === marca && Array.isArray(g.dados?.repos)) guardado = g; } catch { /* sem leitura guardada */ }
   const velha = guardado?.marca === marca ? guardado : null;
-  if (!fresco && velha && Date.now() - velha.em < VALE) return velha.dados;
+  // A leitura sem os privados não toma o lugar de uma completa: vale os mesmos 10 minutos, só na memória.
+  const recente = [parcial, velha].find(g => g?.marca === marca && Date.now() - g.em < VALE);
+  if (!fresco && recente) return recente.dados;
   try {
     const dados = await buscar(contas, chave);
-    guardado = { marca, em: Date.now(), dados };
+    const nova = { marca, em: Date.now(), dados };
+    if (dados.semPrivados && velha && !velha.dados.semPrivados) { parcial = nova; return dados; }
+    guardado = nova; parcial = null;
     if (arquivo) try { fs.writeFileSync(`${arquivo}.novo`, JSON.stringify(guardado), { mode: 0o600 }); fs.renameSync(`${arquivo}.novo`, arquivo); } catch { /* sem disco, fica só na memória */ }
     return dados;
   } catch (e) {
@@ -62,10 +68,10 @@ export async function ler({ contas, chave, fresco, arquivo, exata }) {
   }
 }
 async function buscar(contas, chave, exata) {
-  const achados = new Map(), semConta = []; let semPrivados = null;
+  const achados = new Map(), semConta = []; let semPrivados = null, pelaBusca = false;
   // Só a chave vê os privados, e eles não têm segunda via: acabadas as leituras, a página segue sem eles e avisa.
   const faltou = volta => { semPrivados = { volta: new Date(volta).toISOString() }; return null; };
-  for (const c of contas) { const l = await daConta(c, chave, exata); if (l === null) semConta.push(c); else for (const r of l) achados.set(r.full_name, r); }
+  for (const c of contas) { const l = await daConta(c, chave, exata, () => { pelaBusca = true; }); if (l === null) semConta.push(c); else for (const r of l) achados.set(r.full_name, r); }
   const meus = async () => {
     if (!exata && espera.chave === chave && Date.now() < espera.ate) return faltou(espera.ate);
     try { return await paginas('/user/repos', chave); } catch (e) { if (exata || !e.volta) throw e; espera = { chave, ate: e.volta }; return faltou(e.volta); }
@@ -82,5 +88,5 @@ async function buscar(contas, chave, exata) {
   const criados = [...achados.values()].filter(r => r.owner.login.toLowerCase() === destino?.toLowerCase() && r.created_at).map(r => r.created_at);
   // Tudo que ainda está fora do destino, seja módulo ou não: é a conta da previsão.
   const origem = [...achados.values()].filter(r => r.owner.login.toLowerCase() !== destino?.toLowerCase()).map(r => ({ nome: r.name, fork: Boolean(r.fork) }));
-  return { contas, destino, criados, origem, semConta, comChave: Boolean(chave), semPrivados, repos, em: new Date().toISOString() };
+  return { contas, destino, criados, origem, semConta, comChave: Boolean(chave), semPrivados, pelaBusca, repos, em: new Date().toISOString() };
 }
