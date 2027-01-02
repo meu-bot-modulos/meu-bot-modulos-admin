@@ -12,8 +12,8 @@ function item(x, estado, classe) {
 }
 function migracao(d) {
   const f = montarFila(d); $('migracao').hidden = false;
-  $('vagas').textContent = textoVagas(f, d.aviso);
-  $('fila').replaceChildren(...f.fila.map(x => item(x, ...estadoVaga(x, d.aviso)))); $('vazia').hidden = f.fila.length > 0;
+  $('vagas').textContent = textoVagas(f, d);
+  $('fila').replaceChildren(...f.fila.map(x => item(x, ...estadoVaga(x, d)))); $('vazia').hidden = f.fila.length > 0;
   $('conferir').hidden = !f.copiados.length; $('copiados').replaceChildren(...f.copiados.map(x => item(x)));
   const p = previsao(d, f.copiados), atual = p.ritmos.find(r => r.atual); $('previsao').hidden = !p.total; if (!p.total) return;
   $('fim').textContent = `${p.total === 1 ? 'Falta 1 repositório' : `Faltam ${p.total} repositórios`}. Com ${d.vagasDia} por dia, termina em ${dataLonga(atual.todos)}.`;
