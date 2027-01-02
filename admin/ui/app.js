@@ -28,7 +28,7 @@ async function carregar(fresco) {
     const r = await fetch(`/api/modulos${fresco ? '?fresco=1' : ''}`), d = await r.json(); if (!r.ok) throw Object.assign(new Error(d.erro), { volta: d.volta });
     const feitos = d.repos.filter(x => x.conta.toLowerCase() === d.destino?.toLowerCase()).length;
     // O GitHub não respondeu e o servidor mandou a leitura guardada: a página segue de pé e diz de quando ela é.
-    const avisos = [d.semConta.length && `Não achei no GitHub: ${d.semConta.join(', ')}. Confira a opção Contas do GitHub.`, d.aviso && `${d.aviso.motivo}${volta(d.aviso.volta)} Esta é a leitura de antes: o que foi criado depois dela não aparece.`].filter(Boolean);
+    const avisos = [d.semConta.length && `Não achei no GitHub: ${d.semConta.join(', ')}. Confira a opção Contas do GitHub.`, d.semPrivados && `Os repositórios privados podem faltar nesta leitura: o GitHub pediu para esperar.${volta(d.semPrivados.volta)}`, d.aviso && `${d.aviso.motivo}${volta(d.aviso.volta)} Esta é a leitura de antes: o que foi criado depois dela não aparece.`].filter(Boolean);
     $('erro').hidden = !avisos.length; $('erro').textContent = avisos.join(' ');
     $('situacao').textContent = `${feitos} de ${plural(d.repos.length, 'repositório', 'repositórios')} em ${d.destino}.`;
     migracao(d);

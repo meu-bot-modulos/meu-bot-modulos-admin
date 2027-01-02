@@ -28,7 +28,9 @@ async function paginas(rota, chave, campo) {
 }
 // Os repositórios de uma conta. A listagem gasta o limite geral (sem chave, 60 leituras por hora para a rede inteira);
 // quando ele acaba, a busca responde o mesmo por outro limite, que volta a cada minuto. Até o geral voltar, vai direto nela.
-async function daConta(c, chave) {
+// Na leitura exata não há busca: ela pode demorar a mostrar o que acabou de ser criado.
+async function daConta(c, chave, exata) {
+  if (exata) return paginas(`/users/${c}/repos`, chave);
   if (!(espera.chave === chave && Date.now() < espera.ate)) try { return await paginas(`/users/${c}/repos`, chave); } catch (e) { if (!e.volta) throw e; espera = { chave, ate: e.volta }; }
   try { return await paginas(`/search/repositories?q=${encodeURIComponent(`user:${c} fork:true`)}`, chave, 'items'); } catch (e) { if (e.status === 422) return null; throw e; }
 }
@@ -41,8 +43,10 @@ async function manifesto(repo, chave) {
 }
 
 // Com arquivo, a leitura fica guardada nele: vale depois de religar o módulo e é a resposta (com aviso) quando o GitHub
-// não responde. Sem arquivo (npm run vaga) nada disso: quem vai criar um repositório precisa da leitura de agora.
-export async function ler({ contas, chave, fresco, arquivo }) {
+// não responde. Exata (npm run vaga) é a leitura de agora, inteira e pela listagem, ou o erro: quem vai criar um
+// repositório não pode decidir por uma leitura velha, atrasada ou pela metade.
+export async function ler({ contas, chave, fresco, arquivo, exata }) {
+  if (exata) return buscar(contas, chave, true);
   const marca = crypto.createHash('sha256').update(JSON.stringify([contas, chave])).digest('hex'); // a chave não vai para o disco
   if (arquivo && guardado?.marca !== marca) try { const g = JSON.parse(fs.readFileSync(arquivo, 'utf8')); if (g.marca === marca && Array.isArray(g.dados?.repos)) guardado = g; } catch { /* sem leitura guardada */ }
   const velha = guardado?.marca === marca ? guardado : null;
@@ -57,13 +61,19 @@ export async function ler({ contas, chave, fresco, arquivo }) {
     return { ...velha.dados, aviso: { motivo: e.message, volta: e.volta ? new Date(e.volta).toISOString() : null } };
   }
 }
-async function buscar(contas, chave) {
-  const achados = new Map(), semConta = [];
-  for (const c of contas) { const l = await daConta(c, chave); if (l === null) semConta.push(c); else for (const r of l) achados.set(r.full_name, r); }
-  if (chave) for (const r of (await paginas('/user/repos', chave)) || []) if (contas.some(c => c.toLowerCase() === r.owner.login.toLowerCase())) achados.set(r.full_name, r);
+async function buscar(contas, chave, exata) {
+  const achados = new Map(), semConta = []; let semPrivados = null;
+  // Só a chave vê os privados, e eles não têm segunda via: acabadas as leituras, a página segue sem eles e avisa.
+  const faltou = volta => { semPrivados = { volta: new Date(volta).toISOString() }; return null; };
+  for (const c of contas) { const l = await daConta(c, chave, exata); if (l === null) semConta.push(c); else for (const r of l) achados.set(r.full_name, r); }
+  const meus = async () => {
+    if (!exata && espera.chave === chave && Date.now() < espera.ate) return faltou(espera.ate);
+    try { return await paginas('/user/repos', chave); } catch (e) { if (exata || !e.volta) throw e; espera = { chave, ate: e.volta }; return faltou(e.volta); }
+  };
+  if (chave) for (const r of (await meus()) || []) if (contas.some(c => c.toLowerCase() === r.owner.login.toLowerCase())) achados.set(r.full_name, r);
   const candidatos = [...achados.values()].filter(r => (r.name.startsWith('meu-bot-') || r.topics?.includes('meu-bot')) && !r.archived);
   const repos = (await Promise.all(candidatos.map(async r => {
-    const m = await manifesto(r, chave); if (!m) return null;
+    const m = await manifesto(r, chave).catch(e => { if (exata || !r.private || !e.volta) throw e; return faltou(e.volta); }); if (!m) return null;
     return { nome: r.name, conta: r.owner.login, url: r.html_url, privado: r.private, modelo: Boolean(r.is_template), erro: Boolean(m.erro), mexido: r.pushed_at, abertas: r.open_issues_count || 0,
       modulos: m.modulos.map(x => ({ id: String(x?.id || x?.repo || '?'), rotulo: String(x?.rotulo || x?.id || x?.repo || '?'), versao: String(x?.versao || ''), porta: Number(x?.pagina?.porta) || null })) };
   }))).filter(Boolean).sort((a, b) => a.nome.localeCompare(b.nome));
@@ -72,5 +82,5 @@ async function buscar(contas, chave) {
   const criados = [...achados.values()].filter(r => r.owner.login.toLowerCase() === destino?.toLowerCase() && r.created_at).map(r => r.created_at);
   // Tudo que ainda está fora do destino, seja módulo ou não: é a conta da previsão.
   const origem = [...achados.values()].filter(r => r.owner.login.toLowerCase() !== destino?.toLowerCase()).map(r => ({ nome: r.name, fork: Boolean(r.fork) }));
-  return { contas, destino, criados, origem, semConta, comChave: Boolean(chave), repos, em: new Date().toISOString() };
+  return { contas, destino, criados, origem, semConta, comChave: Boolean(chave), semPrivados, repos, em: new Date().toISOString() };
 }

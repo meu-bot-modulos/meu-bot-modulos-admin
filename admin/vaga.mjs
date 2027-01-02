@@ -4,7 +4,7 @@ import { execFileSync } from 'node:child_process'; import { ler } from './github
 // Sem GITHUB_TOKEN, usa o login do gh deste computador, se houver: sem chave o GitHub só deixa 60 leituras por hora.
 const chave = () => { if (process.env.GITHUB_TOKEN) return process.env.GITHUB_TOKEN; try { return execFileSync('gh', ['auth', 'token'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim(); } catch { return ''; } };
 try {
-  const d = await ler({ contas: contas(), chave: chave(), fresco: true }), f = montarFila({ ...d, vagasDia: vagasDia(), ficam: ficam() }), nome = process.argv[2];
+  const d = await ler({ contas: contas(), chave: chave(), exata: true }), f = montarFila({ ...d, vagasDia: vagasDia(), ficam: ficam() }), nome = process.argv[2];
   console.log(`vagas agora: ${f.livres} de ${f.vagasDia} (criados nas últimas 24 horas: ${f.usadas})${f.livres ? '' : `; a próxima abre ${rotuloHora(f.abre)}`}`);
   if (nome && (f.copiados.some(x => x.nome === nome) || d.repos.some(r => r.nome === nome && r.conta.toLowerCase() === d.destino.toLowerCase()))) { console.log(`${nome}: já está no destino`); process.exit(0); }
   const x = nome && f.fila.find(i => i.nome === nome);
