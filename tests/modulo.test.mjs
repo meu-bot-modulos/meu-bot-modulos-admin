@@ -1,5 +1,5 @@
 import test from 'node:test'; import assert from 'node:assert/strict'; import fs from 'node:fs'; import http from 'node:http'; import os from 'node:os'; import path from 'node:path'; import { spawn } from 'node:child_process'; import { fileURLToPath } from 'node:url';
-import { avisoBusca, estadoVaga, montarFila, previsao, rotuloDia, rotuloHora, textoVagas } from '../admin/ui/fila.js';
+import { avisoBusca, estadoVaga, montarFila, rotuloDia, rotuloHora, textoVagas } from '../admin/ui/fila.js';
 const R = fileURLToPath(new URL('..', import.meta.url)), l = f => fs.readFileSync(path.join(R, f), 'utf8'), P = 18893;
 const mod = (id, porta, versao = '1.0.0') => ({ id, versao, porta });
 
@@ -31,15 +31,6 @@ test('com a leitura velha ou sem os privados a página não afirma vaga nem hora
 test('versão diferente no destino não conta como copiado', () => {
   const f = montarFila({ repos: [{ conta: 'velha', nome: 'junto', modulos: [mod('z', 1, '2.0.0')] }, { conta: 'nova', nome: 'z', modulos: [mod('z', 1)] }], destino: 'nova', criados: [], vagasDia: 5, ficam: [] });
   assert.deepEqual([f.fila.map(x => x.nome), f.copiados], [['junto'], []]);
-});
-test('previsão: o fim em cada ritmo, sem o meu-bot nem o que já foi', () => {
-  const agora = new Date(2026, 11, 28, 19), hoje = new Date(2026, 11, 28, 18).toISOString(), origem = [{ nome: 'meu-bot' }, { nome: 'foi' }, ...Array.from({ length: 189 }, (_, i) => ({ nome: `r${i}`, fork: i < 38 }))];
-  const d = { origem, repos: [{ conta: 'nova', nome: 'foi' }], destino: 'nova', criados: Array(10).fill(hoje), vagasDia: 5, privados: 47 }, p = previsao(d, [], agora), data = x => [x.getDate(), x.getMonth() + 1, x.getFullYear()];
-  assert.deepEqual([p.total, p.forks, p.ritmos.map(r => r.v)], [236, 38, [1, 3, 5, 10]]); const r = v => p.ritmos.find(x => x.v === v);
-  assert.deepEqual(data(r(5).todos), [14, 2, 2027]); assert.deepEqual(data(r(5).semForks), [6, 2, 2027]); assert.deepEqual(data(r(1).todos), [21, 8, 2027]); assert.deepEqual(data(r(10).todos), [21, 1, 2027]);
-  assert.deepEqual(data(previsao({ ...d, origem: origem.slice(0, 5), criados: [], privados: 0 }, [], agora).ritmos[2].todos), [28, 12, 2026], 'cabe nas vagas de hoje'); assert.equal(previsao({ ...d, comChave: true }, [], agora).total, 189);
-  assert.deepEqual(data(previsao({ ...d, criados: Array(10).fill(new Date(2026, 11, 27, 20).toISOString()) }, [], agora).ritmos[2].todos), [14, 2, 2027], 'os de ontem à noite contam igual');
-  assert.deepEqual(data(previsao({ ...d, origem: origem.slice(0, 5), criados: Array(5).fill(new Date(2026, 11, 27, 20).toISOString()), privados: 0 }, [], agora).ritmos[2].todos), [29, 12, 2026], 'e tiram as vagas de agora');
 });
 test('lê as contas, mostra o privado só com a chave, e a chave não sai na resposta nem no log', async t => {
   const b = fs.mkdtempSync(path.join(os.tmpdir(), 'adm-')), dir = path.join(b, 'mod'); fs.mkdirSync(dir); fs.writeFileSync(path.join(dir, 'pagina.token'), 'tok'); fs.writeFileSync(path.join(b, 'k.env'), ''); fs.writeFileSync(path.join(dir, 'opcoes.json'), JSON.stringify({ CONTAS: 'velha; nova' }));

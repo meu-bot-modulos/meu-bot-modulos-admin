@@ -5,8 +5,8 @@
     {
       "id": "modulos-admin",
       "rotulo": "Admin dos módulos",
-      "descricao": "A migração dos módulos do meu-bot: quando termina, quais têm vaga para migrar agora e a que horas abre a vaga dos que entram na fila. Só lê o GitHub.",
-      "versao": "0.3.4",
+      "descricao": "A migração dos módulos do meu-bot: quais têm vaga para migrar agora e a que horas abre a vaga dos que entram na fila. Só lê o GitHub.",
+      "versao": "0.3.5",
       "pasta": "admin",
       "instalar": "instalar.sh",
       "desinstalar": "desinstalar.sh",
@@ -14,8 +14,7 @@
       "categoria": "Administração",
       "exemplos": [
         "Tem vaga para migrar mais um módulo agora?",
-        "Quais módulos ainda faltam migrar?",
-        "Quando termina a migração?"
+        "Quais módulos ainda faltam migrar?"
       ],
       "opcoes": [
         {
@@ -37,14 +36,7 @@
           "rotulo": "Por último",
           "tipo": "texto",
           "padrao": "meu-bot-video; meu-bot-compartilhado",
-          "ajuda": "Repositórios que os apps ainda usam. Ficam fora da fila e contam na previsão. Separe com ponto e vírgula."
-        },
-        {
-          "chave": "PRIVADOS",
-          "rotulo": "Repositórios privados",
-          "tipo": "texto",
-          "padrao": "0",
-          "ajuda": "Quantos privados ainda faltam na conta de origem. A página não os vê; diminua o número conforme migrar."
+          "ajuda": "Repositórios que os apps ainda usam. Ficam fora da fila. Separe com ponto e vírgula."
         }
       ],
       "pagina": {

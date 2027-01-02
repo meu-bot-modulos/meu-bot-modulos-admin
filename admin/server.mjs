@@ -2,7 +2,7 @@
 //   pelo meu-bot: o instalar.sh sobe com MODULO_PAGINA_TOKEN, MODULO_ENV, MODULO_OPCOES e PORTA
 //   sozinho:      node admin/server.mjs
 import http from 'node:http'; import fs from 'node:fs'; import path from 'node:path'; import crypto from 'node:crypto'; import { fileURLToPath } from 'node:url';
-import { ler } from './github.mjs'; import { contas, vagasDia, ficam, privados } from './opcoes.mjs';
+import { ler } from './github.mjs'; import { contas, vagasDia, ficam } from './opcoes.mjs';
 
 const UI = path.join(path.dirname(fileURLToPath(import.meta.url)), 'ui');
 const PORTA = Number(process.env.PORTA || 8896), TOKEN_ARQ = process.env.MODULO_PAGINA_TOKEN || '';
@@ -35,7 +35,7 @@ const servidor = http.createServer(async (req, res) => {
     }
     if (req.method !== 'GET') return json(res, 405, { erro: 'método' });
     if (rota === '/api/estado') return json(res, 200, { ok: true });
-    if (rota === '/api/modulos') return json(res, 200, { ...await ler({ contas: contas(), chave: chave(), fresco: u.searchParams.get('fresco') === '1', arquivo: LEITURA }), vagasDia: vagasDia(), ficam: ficam(), privados: privados() });
+    if (rota === '/api/modulos') return json(res, 200, { ...await ler({ contas: contas(), chave: chave(), fresco: u.searchParams.get('fresco') === '1', arquivo: LEITURA }), vagasDia: vagasDia(), ficam: ficam() });
     const nome = rota === '/' ? 'index.html' : rota.slice(1), arq = path.join(UI, nome);
     if (!/^[a-z0-9-]+\.(html|js|css)$/.test(nome) || !fs.existsSync(arq)) return json(res, 404, { erro: 'não existe' });
     res.writeHead(200, { 'content-type': TIPOS[path.extname(nome)], 'cache-control': 'no-store', 'x-content-type-options': 'nosniff', 'content-security-policy': CSP, 'referrer-policy': 'no-referrer' });
