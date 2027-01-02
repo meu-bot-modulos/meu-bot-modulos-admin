@@ -86,7 +86,5 @@ async function buscar(contas, chave, exata) {
   const destino = contas.at(-1) || null;
   // Todo repositório criado no destino gasta vaga, tenha módulo ou não.
   const criados = [...achados.values()].filter(r => r.owner.login.toLowerCase() === destino?.toLowerCase() && r.created_at).map(r => r.created_at);
-  // Tudo que ainda está fora do destino, seja módulo ou não: é a conta da previsão.
-  const origem = [...achados.values()].filter(r => r.owner.login.toLowerCase() !== destino?.toLowerCase()).map(r => ({ nome: r.name, fork: Boolean(r.fork) }));
-  return { contas, destino, criados, origem, semConta, comChave: Boolean(chave), semPrivados, pelaBusca, repos, em: new Date().toISOString() };
+  return { contas, destino, criados, semConta, comChave: Boolean(chave), semPrivados, pelaBusca, repos, em: new Date().toISOString() };
 }

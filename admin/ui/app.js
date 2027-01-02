@@ -1,8 +1,7 @@
-import { montarFila, previsao, dataLonga, plural, textoVagas, estadoVaga, avisoBusca } from './fila.js';
+import { montarFila, plural, textoVagas, estadoVaga, avisoBusca } from './fila.js';
 const $ = id => document.getElementById(id);
 const el = (tag, classe, texto) => { const e = document.createElement(tag); if (classe) e.className = classe; if (texto) e.textContent = texto; return e; };
 
-const curta = d => d.toLocaleDateString('pt-BR');
 const hora = d => d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
 const quandoFoi = d => d.toDateString() === new Date().toDateString() ? `às ${hora(d)}` : `em ${d.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' })} às ${hora(d)}`;
 const volta = v => v ? ` Volta ${quandoFoi(new Date(v))}.` : '';
@@ -15,10 +14,6 @@ function migracao(d) {
   $('vagas').textContent = textoVagas(f, d);
   $('fila').replaceChildren(...f.fila.map(x => item(x, ...estadoVaga(x, d)))); $('vazia').hidden = f.fila.length > 0;
   $('conferir').hidden = !f.copiados.length; $('copiados').replaceChildren(...f.copiados.map(x => item(x)));
-  const p = previsao(d, f.copiados), atual = p.ritmos.find(r => r.atual); $('previsao').hidden = !p.total; if (!p.total) return;
-  $('fim').textContent = `${p.total === 1 ? 'Falta 1 repositório' : `Faltam ${p.total} repositórios`}. Com ${d.vagasDia} por dia, termina em ${dataLonga(atual.todos)}.`;
-  $('ritmos').replaceChildren(...p.ritmos.map(r => { const tr = el('tr', r.atual ? 'atual' : ''), th = el('th', '', String(r.v)); th.scope = 'row'; tr.append(th, el('td', '', curta(r.todos)), el('td', '', curta(r.semForks))); return tr; }));
-  $('conta').textContent = [p.forks && `Inclui ${plural(p.forks, 'fork', 'forks')}.`, d.comChave ? '' : p.privados ? `Inclui ${plural(p.privados, 'privado', 'privados')}, pelo número que está nas opções.` : 'Só os públicos: informe os privados nas opções.'].filter(Boolean).join(' ');
 }
 
 async function carregar(fresco) {

@@ -8,8 +8,6 @@ A página conta quantos módulos já estão no destino, mostra os próximos a mi
 
 **Tem vaga agora ou entra na fila.** O GitHub barra a conta que cria repositórios demais em pouco tempo, sem informar o limite. A página conta os criados no destino nas últimas 24 horas e dá uma hora a cada módulo que falta: agora, se há vaga, ou a hora em que a próxima abre. À meia-noite nada zera: a vaga volta quando a criação faz 24 horas. São 5 vagas a cada 24 horas, na opção **Vagas por dia**; o que os apps ainda usam fica em **Por último**, fora da fila. Módulo privado não entra na fila, porque o destino é público.
 
-**Previsão.** Mostra em que dia termina a migração de tudo que está na conta de origem, menos o `meu-bot`, em vários ritmos, com e sem os forks. Os privados entram pelo número da opção **Repositórios privados**.
-
 Antes de criar um repositório no destino, confira: `npm run vaga -- meu-bot-exemplo` (sai com 0 se tem vaga agora, 3 se entra na fila).
 
 **Só lê o GitHub.** Mover, publicar ou apagar repositório continua no GitHub.

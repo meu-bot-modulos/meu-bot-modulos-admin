@@ -22,17 +22,6 @@ export function montarFila({ repos, destino, criados, vagasDia, ficam }, agora =
   return { vagasDia, usadas, livres, abre, fila, copiados: fora.filter(jaFoi).map(r => ({ nome: r.nome, url: r.url })) };
 }
 
-// O único que não sai da conta de origem.
-const FICA = 'meu-bot', RITMOS = [1, 3, 5, 10];
-/** Quando termina de migrar tudo, em cada ritmo. `privados` é o que a leitura sem chave não vê. */
-export function previsao({ origem, repos, destino, criados, vagasDia, privados = 0, comChave }, copiados = [], agora = new Date()) {
-  const la = new Set([...repos.filter(r => mesma(r.conta, destino)).map(r => r.nome), ...copiados.map(c => c.nome)]), hoje = dia(agora);
-  const faltam = origem.filter(r => r.nome !== FICA && !la.has(r.nome)), forks = faltam.filter(r => r.fork).length, extra = comChave ? 0 : privados, total = faltam.length + extra;
-  const usadas = recentes(criados, agora).length;
-  const fim = (n, v) => new Date(hoje.getFullYear(), hoje.getMonth(), hoje.getDate() + Math.ceil(Math.max(0, n - Math.max(0, v - usadas)) / v));
-  return { total, forks, privados: extra, ritmos: [...new Set([...RITMOS, vagasDia])].sort((a, b) => a - b).map(v => ({ v, atual: v === vagasDia, todos: fim(total, v), semForks: fim(total - forks, v) })) };
-}
-export const dataLonga = (d, ano = true) => d.toLocaleDateString('pt-BR', { day: 'numeric', month: 'long', ...(ano ? { year: 'numeric' } : {}) });
 /** "hoje às 18:59", "amanhã às 01:13" ou "qui., 31/12 às 18:59". */
 export const rotuloHora = x => `${x.dias === 0 ? 'hoje' : x.dias === 1 ? 'amanhã' : x.quando.toLocaleDateString('pt-BR', { weekday: 'short', day: '2-digit', month: '2-digit' })} às ${x.quando.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}`;
 export const rotuloDia = x => x.ja ? 'Tem vaga agora' : rotuloHora(x).replace(/^./, c => c.toUpperCase());
