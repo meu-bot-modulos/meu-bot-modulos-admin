@@ -45,3 +45,5 @@ export const textoVagas = (f, d) => incerta(d) ? 'Não dá para confirmar se há
   : `Sem vaga agora: ${plural(f.usadas, 'repositório criado', 'repositórios criados')} nas últimas 24 horas, limite de ${f.vagasDia}. A próxima abre ${rotuloHora(f.abre)}.`;
 /** O texto e a classe ao lado de cada módulo da fila. */
 export const estadoVaga = (x, d) => incerta(d) ? ['', ''] : [rotuloDia(x), x.ja ? 'vaga' : 'nota'];
+/** A lista que veio pela busca pode estar atrasada. Com a leitura velha não se repete: o aviso dela já diz mais. */
+export const avisoBusca = d => d.pelaBusca && !d.aviso ? 'Esta lista veio pela busca do GitHub e pode estar atrasada: um repositório recém-criado pode faltar, e a conta das vagas também. Antes de criar um, confira com npm run vaga.' : '';
